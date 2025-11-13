@@ -1,0 +1,75 @@
+export const inOrder = (a, b, c) => (a <= b && b <= c) || (a >= b && b >= c);
+
+
+export function atan(x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  
+  const a = Math.atan2(dx, dy);
+  return a;
+}
+
+
+export const distance = (x1, y1, x2, y2) => Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+
+
+export const calculateReflectedAngle = (incidenceAngle, reflectingSurfaceAngle) => 2 * reflectingSurfaceAngle - incidenceAngle;
+
+
+export function intersectTwoLineSegments(x1, y1, x2, y2, x3, y3, x4, y4) {
+  const denom = (y4 - y3) * (x2 - x1) - (x4 - x3) * (y2 - y1);
+
+  if (!denom) return null;
+
+  const ua = ((x4 - x3) * (y1 - y3) - (y4 - y3) * (x1 - x3)) / denom;
+  const ub = ((x2 - x1) * (y1 - y3) - (y2 - y1) * (x1 - x3)) / denom;
+
+  if (ua < 0 || ua > 1 || ub < 0 || ub > 1) return null;
+
+  const xi = x1 + ua * (x2 - x1);
+  const yi = y1 + ua * (y2 - y1);
+
+  return [xi, yi];
+}
+
+
+export function lineSegmentIntersectsCircle(x1, y1, x2, y2, xc, yc, r) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const dr2 = dx**2 + dy**2;
+  const D = (x1-xc) * (y2-yc) - (x2-xc) * (y1-yc);
+  const delta = (r**2 * dr2) - D**2;
+
+  if (delta < 0) return false;
+
+  const deltaRoot = delta**.5;
+
+  const xi1 = xc + ( D * dy + dx * deltaRoot) / dr2;
+  const xi2 = xc + ( D * dy - dx * deltaRoot) / dr2;
+  const yi1 = yc + (-D * dx + dy * deltaRoot) / dr2;
+  const yi2 = yc + (-D * dx - dy * deltaRoot) / dr2;
+
+  if (inOrder(x1, xi1, x2) && inOrder(y1, yi1, y2)) return true;
+  if (inOrder(x1, xi2, x2) && inOrder(y1, yi2, y2)) return true;
+
+  return false;
+}
+
+
+export function distanceToLineSegment(x, y, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+
+  if (dx === 0 && dy === 0) {
+    return Math.hypot(x - x1, y - y1);
+  }
+
+  const t = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy);
+
+  const clampedT = Math.max(0, Math.min(1, t));
+
+  const nearestX = x1 + clampedT * dx;
+  const nearestY = y1 + clampedT * dy;
+
+  return Math.hypot(x - nearestX, y - nearestY);
+}

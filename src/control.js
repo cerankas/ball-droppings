@@ -1,0 +1,206 @@
+import { Line } from "./line";
+import { distance } from "./math";
+import { filterArray } from "./util";
+import { Vec2 } from "./vec2";
+import { Pane } from 'https://cdn.jsdelivr.net/npm/tweakpane@4.0.5/dist/tweakpane.min.js';
+import { History } from "./history";
+import { Source } from "./source";
+import { Magnet } from "./magnet";
+
+export class Control {
+  constructor(game, screen) {
+    this.game = game;
+    this.screen = screen;
+
+    this.paused = true;
+
+    this.sourcesPaused = false;
+
+    this.moving = null;
+    this.hovered = null;
+    this.mouse = new Vec2(0,0);
+
+    this.history = new History();
+    
+    this.setupGui();
+    this.setupEvents();
+
+    game.setFromJSON(localStorage.getItem('state'));
+    this.gui.refresh();
+
+    if (!game.sources.length) game.sources.push(new Source(this.screen.width/2, this.screen.height/20));
+  }
+
+  setupGui() {
+    this.gui = new Pane({title: 'Menu', expanded: true});
+
+    this.gui.addBinding(this.game, 'timeRate', { min: .125, max: 8, label: 'Sim Speed' });
+    this.gui.addBinding(this.game, 'gravity', { min: .125, max: 8, label: 'Gravity ' });
+    this.gui.addBinding(this.game, 'frequency', { min: .125, max: 8, label: 'Src Freq' });
+    // this.gui.addBinding(this.game, 'airDrag', { min: .1, max: 10 });
+    // this.gui.addBinding(this.game, 'maxBalls', { min: 0, max: 100, step: 1 });
+    
+    const trace = this.gui.addFolder({title: 'Traces', expanded: false});
+    trace.addBinding(this.game.trace, 'draw');
+    trace.addBinding(this.game.trace, 'color', { picker: 'inline', expanded: false });
+    trace.addBinding(this.game.trace, 'width');
+    trace.addButton({title: 'Clear traces'}).on('click', () => { this.screen.clearbg(); });
+    
+    this.guiZeroState = this.gui.exportState();
+    
+
+    const clear = this.gui.addFolder({title: 'Clear', expanded: false});
+
+    clear.addButton({title: 'Reset parameters'}).on('click', () => { this.gui.importState(this.guiZeroState); });
+    clear.addButton({title: 'Clear sources'}).on('click', () => { this.game.sources = []; this.saveState(); });
+    clear.addButton({title: 'Clear lines'}).on('click', () => { this.game.lines = []; this.saveState(); });
+    clear.addButton({title: 'Clear magnets'}).on('click', () => { this.game.magnets = []; this.saveState(); });
+    clear.addButton({title: 'Clear balls'}).on('click', () => { this.game.balls = []; this.saveState(); });
+    clear.addButton({title: 'Clear everything'}).on('click', () => { this.game.sources = []; this.game.lines = []; this.game.magnets = []; this.game.balls = []; this.saveState(); });
+
+    this.sourcesPauseButton = this.gui.addButton({title: ''}).on('click', () => { this.setSourcesPaused(!this.sourcesPaused); });
+    this.setSourcesPaused(this.sourcesPaused);
+
+    this.pauseButton = this.gui.addButton({title: ''}).on('click', () => { this.setPaused(!this.paused); });
+    this.setPaused(this.paused);
+
+    this.gui.on('change', this.saveState);
+  }
+
+  setupEvents() {
+    document.addEventListener('keydown', this.keyDown, true);
+    
+    this.screen.canvas.addEventListener('mousedown', this.mouseDown);
+    this.screen.canvas.addEventListener('mouseup', this.mouseUp);
+    this.screen.canvas.addEventListener('mousemove', this.mouseMove);
+    
+    this.screen.canvas.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  keyDown = e => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
+
+    if (e.key == ' ' ) {
+      this.setPaused(!this.paused);
+      e.preventDefault();
+    }
+    
+    if (e.key == 'Enter' ) {
+      this.setSourcesPaused(!this.sourcesPaused);
+      e.preventDefault();
+    }
+    
+    if (e.key == 'o') {
+      this.game.sources.push(new Source(...this.mouse.xy));
+      this.saveState();
+    }
+    
+    if (e.key == '-') {
+      this.game.magnets.push(new Magnet(...this.mouse.xy, -100000));
+      this.saveState();
+    }
+    
+    if (e.key == '+' || e.key == '=') {
+      this.game.magnets.push(new Magnet(...this.mouse.xy, +100000));
+      this.saveState();
+    }
+
+    if (e.key == 'ArrowLeft' && this.game.timeRate > .125) {
+      this.game.timeRate /= 2;
+      this.saveState();
+    }
+
+    if (e.key == 'ArrowRight' && this.game.timeRate < 8) {
+      this.game.timeRate *= 2;
+      this.saveState();
+    }
+
+    if (e.key == 'ArrowDown' && this.game.gravity > .125) {
+      this.game.gravity /= 2;
+      this.saveState();
+    }
+
+    if (e.key == 'ArrowUp' && this.game.gravity < 8) {
+      this.game.gravity *= 2;
+      this.saveState();
+    }
+
+    if ('<,'.includes(e.key) && this.game.frequency > .125) {
+      this.game.frequency /= 2;
+      this.saveState();
+    }
+
+    if ('>.'.includes(e.key) && this.game.frequency < 8) {
+      this.game.frequency *= 2;
+      this.saveState();
+    }
+
+    if (e.key == '?') { 
+      for (const pt of this.game.points()) 
+        console.log(pt, pt.owner.constructor.name)
+    };
+  }
+
+  mouseDown = e => {
+    if (e.button == 0) {
+      if (this.hovered) {
+        this.moving = this.hovered;
+      }
+      else {
+        const [x, y] = [e.clientX, e.clientY];
+        const line = new Line(x, y, x, y);
+        this.game.lines.push(line);
+        this.moving = line.p2;
+      }
+    }
+    
+    if (e.button == 2 && this.hovered) {
+      this.game.deleteElement(this.hovered.owner);
+      this.hovered = null;
+      this.saveState();
+    }
+  }
+
+  mouseUp = e => {
+    filterArray(this.game.lines, line => distance(...line.xyxy) > 5);
+    if (this.moving) this.saveState();
+    this.moving = null;
+  }
+
+  mouseMove = e => {
+    this.mouse = new Vec2(e.clientX, e.clientY);
+
+    this.hovered = null;
+    let minDistance = 20;
+    for (const p of this.game.points()) {
+      const dst = distance(...this.mouse.xy, ...p.xy);
+      if (minDistance > dst) {
+        minDistance = dst;
+        this.hovered = p;
+      }
+    }
+
+    if (this.moving) {
+      this.moving.x = this.mouse.x;
+      this.moving.y = this.mouse.y;
+    }
+  }
+
+  setPaused(paused) { this.paused = paused; this.pauseButton.title = paused ? 'Start simulation [space]' : "Pause simulation [space]"; }
+  setSourcesPaused(paused) { this.sourcesPaused = paused; this.sourcesPauseButton.title = paused ? 'Start all sources' : "Pause all sources"; }
+
+  saveState = () => {
+    localStorage.setItem('state', JSON.stringify(this.game));
+    this.gui.refresh();
+  }
+
+  draw(ctx) {
+    if (this.hovered) {
+      ctx.fillStyle = 'red';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(this.hovered.x, this.hovered.y, 4, 0, 2*Math.PI);
+      ctx.fill();      
+    }
+  }
+}
