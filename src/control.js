@@ -37,8 +37,6 @@ export class Control {
     this.gui.addBinding(this.game, 'timeRate', { min: .125, max: 8, label: 'Sim Speed' });
     this.gui.addBinding(this.game, 'gravity', { min: .125, max: 8, label: 'Gravity ' });
     this.gui.addBinding(this.game, 'frequency', { min: .125, max: 8, label: 'Src Freq' });
-    // this.gui.addBinding(this.game, 'airDrag', { min: .1, max: 10 });
-    // this.gui.addBinding(this.game, 'maxBalls', { min: 0, max: 100, step: 1 });
     
     const trace = this.gui.addFolder({title: 'Traces', expanded: false});
     trace.addBinding(this.game.trace, 'draw');
@@ -156,7 +154,7 @@ export class Control {
     
     if (e.button == 2 && this.hovered) {
       this.game.deleteElement(this.hovered.owner);
-      this.hovered = null;
+      this.mouseMove(e);
       this.saveState();
     }
   }

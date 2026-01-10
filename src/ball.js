@@ -32,21 +32,6 @@ export class Ball {
 
   drawbg(ctx) {
     if (!this.trace.length) return;
-    // ctx.strokeStyle = 'rgb(50 0 0 / 1 )';
-    // ctx.strokeStyle = '#ff000010';
-    // ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.moveTo(...this.trace.shift());
-    while (this.trace.length) ctx.lineTo(...this.trace.shift());
-    ctx.stroke();
-    this.trace = [];
-  }
-
-  drawbg_(ctx) {
-    if (!this.trace.length) return;
-    ctx.strokeStyle = 'rgb(255 0 0 / .1 )';
-    ctx.lineWidth = 500 / (10 + distance(...this.trace[0], ...this.trace[this.trace.length-1]));
-    // ctx.strokeStyle = 'gray';
     ctx.beginPath();
     ctx.moveTo(...this.trace.shift());
     while (this.trace.length) ctx.lineTo(...this.trace.shift());

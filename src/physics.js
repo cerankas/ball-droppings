@@ -3,9 +3,8 @@ import { Vec2 } from "./vec2";
 import { intersectTwoLineSegments } from "./math";
 
 export class Physics {
-  constructor(gravity = 1, airDrag = 1, lines = [], magnets = []) {
+  constructor(gravity = 1, lines = [], magnets = []) {
     this.gravity = gravity;
-    this.airDrag = airDrag;
     this.lines = lines;
     this.magnets = magnets;
   }
@@ -15,11 +14,6 @@ export class Physics {
     
     v.x += a.x * dt;
     v.y += a.y * dt;
-
-    // const airDragValue = Math.hypot(v.x, v.y) * this.airDrag / 1000 * dt;
-    
-    // v.x *= 1 - airDragValue;
-    // v.y *= 1 - airDragValue;
 
     const speed = Math.hypot(v.x, v.y);
 

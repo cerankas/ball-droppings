@@ -10,10 +10,8 @@ import { Trace } from "./trace";
 export class Game {
   constructor() {
     this.gravity = 1;
-    this.airDrag = 1;
     this.frequency = 1;
     this.timeRate = 1;
-    this.maxBalls = 0;
 
     this.trace = new Trace();
 
@@ -30,8 +28,6 @@ export class Game {
     this.frequency = parsed.frequency;
     this.timeRate = parsed.timeRate;
     this.gravity = parsed.gravity;
-    this.airDrag = parsed.airDrag;
-    this.maxBalls = parsed.maxBalls;
 
     this.sources = parsed.sources?.map(Source.fromJSON) ?? [];
     this.lines = parsed.lines?.map(Line.fromJSON) ?? [];
@@ -44,8 +40,6 @@ export class Game {
       frequency: this.frequency, 
       timeRate: this.timeRate, 
       gravity: this.gravity,
-      airDrag: this.airDrag,
-      maxBalls: this.maxBalls,
       sources: this.sources, 
       lines: this.lines,
       magnets: this.magnets,
@@ -74,12 +68,12 @@ export class Game {
     for (const source of this.sources) source.update(
       dt * this.timeRate,
       1 / this.frequency, 
-      (x, y, t) => { if (!this.maxBalls || this.balls.length < this.maxBalls) this.balls.push(new Ball(x, y, t)); }
+      (x, y, t) => { this.balls.push(new Ball(x, y, t)); }
     );
   }
 
   updateBalls(dt) { 
-    const physics = new Physics(this.gravity, this.airDrag, this.lines, this.magnets);
+    const physics = new Physics(this.gravity, this.lines, this.magnets);
     for (const ball of this.balls) ball.move(
       dt * this.timeRate, 
       physics, 
