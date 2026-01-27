@@ -9,6 +9,8 @@ const game = new Game();
 
 const control = new Control(game, screen);
 
+control.loadFromLocalStorage();
+
 let lastTime = 0;
 
 function animate(currentTime) {
@@ -18,14 +20,15 @@ function animate(currentTime) {
   if (!control.paused) {
     if (!control.sourcesPaused) game.updateSources(dt);
     game.updateBalls(dt);
-    game.removeOffscreenBalls(screen.width, screen.height);
+    game.removeOffscreenBalls(...screen.getBoundingBox());
   }
 
   screen.clear();
   control.draw(screen.ctx);
+  game.drawTraces(screen.ctx);
   game.draw(screen.ctx);
 
-  game.drawbg(screen.bgctx);
+
 
   requestAnimationFrame(animate);
 }

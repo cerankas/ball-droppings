@@ -56,6 +56,18 @@ export class Game {
     for (const source of this.sources) yield source.p;
   }
 
+  getBoundingBox() {
+    let minx = 1e10, miny = 1e10, maxx = -1e10, maxy = -1e10;
+    for (const p of this.points()) {
+      if (minx > p.x) minx = p.x;
+      if (miny > p.y) miny = p.y;
+      if (maxx < p.x) maxx = p.x;
+      if (maxy < p.y) maxy = p.y;
+    }
+    if (maxx < -minx) maxx = -minx;
+    return [minx, miny, maxx, maxy];
+  }
+
   deleteElement(element) {
     const notElement = item => item !== element;
 
@@ -81,11 +93,12 @@ export class Game {
     );
   }
 
-  removeOffscreenBalls(width, height) { 
-    filterArray(
-      this.balls, 
-      ball => ball.p.x >= 0 && ball.p.x < width && ball.p.y >= 0 && ball.p.y < height
-    );
+  removeOffscreenBalls(minx, miny, maxx, maxy) { 
+    for (const ball of this.balls) {
+      ball.inBounds = ball.p.x >= minx && ball.p.x < maxx && ball.p.y >= miny && ball.p.y < maxy;
+      if (!ball.inBounds) ball.synth.end();
+    }
+    filterArray(this.balls, ball => ball.inBounds);
   }
 
   draw(ctx) {
@@ -95,10 +108,10 @@ export class Game {
     for (const ball of this.balls) ball.draw(ctx);
   }
 
-  drawbg(ctx) {
+  drawTraces(ctx) {
     if (!this.trace.draw) return;
     ctx.strokeStyle = this.trace.color;
     ctx.lineWidth = this.trace.width;
-    for (const ball of this.balls) ball.drawbg(ctx);
+    for (const ball of this.balls) ball.drawTrace(ctx);
   }
 }

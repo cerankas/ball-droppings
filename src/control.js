@@ -24,11 +24,18 @@ export class Control {
     
     this.setupGui();
     this.setupEvents();
+  }
 
-    game.setFromJSON(localStorage.getItem('state'));
+  loadFromLocalStorage(id='state') {
+    this.game.setFromJSON(localStorage.getItem(id));
     this.gui.refresh();
-
-    if (!game.sources.length) game.sources.push(new Source(this.screen.width/2, this.screen.height/20));
+    if (!this.game.sources.length)
+      this.game.sources.push(new Source(0, 950));
+    this.resize();
+  }
+  
+  saveToLocalStorage(id='state') {
+    localStorage.setItem(id, JSON.stringify(this.game));
   }
 
   setupGui() {
@@ -66,6 +73,7 @@ export class Control {
   }
 
   setupEvents() {
+    window.addEventListener('resize', this.resize.bind(this));
     document.addEventListener('keydown', this.keyDown, true);
     
     this.screen.canvas.addEventListener('mousedown', this.mouseDown);
@@ -73,6 +81,12 @@ export class Control {
     this.screen.canvas.addEventListener('mousemove', this.mouseMove);
     
     this.screen.canvas.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  resize() {
+    this.screen.handleWindowResize();
+    const box = this.game.getBoundingBox();
+    this.screen.resizeToBox(...box);
   }
 
   keyDown = e => {
@@ -145,8 +159,8 @@ export class Control {
         this.moving = this.hovered;
       }
       else {
-        const [x, y] = [e.clientX, e.clientY];
-        const line = new Line(x, y, x, y);
+        const m = this.screen.toData(e.clientX, e.clientY);
+        const line = new Line(m.x, m.y, m.x, m.y);
         this.game.lines.push(line);
         this.moving = line.p2;
       }
@@ -166,7 +180,8 @@ export class Control {
   }
 
   mouseMove = e => {
-    this.mouse = new Vec2(e.clientX, e.clientY);
+    this.mouse = this.screen.toData(e.clientX, e.clientY);
+    document.title = `${this.mouse.x|0} ${this.mouse.y|0}`;
 
     this.hovered = null;
     let minDistance = 20;
@@ -188,7 +203,7 @@ export class Control {
   setSourcesPaused(paused) { this.sourcesPaused = paused; this.sourcesPauseButton.title = paused ? 'Start all sources' : "Pause all sources"; }
 
   saveState = () => {
-    localStorage.setItem('state', JSON.stringify(this.game));
+    this.saveToLocalStorage()
     this.gui.refresh();
   }
 

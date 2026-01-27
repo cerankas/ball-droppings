@@ -41,3 +41,46 @@ export function hitSound(speed, x=0, y=0) {
     panner.disconnect();
   };
 }
+
+
+export class SynthSound {
+  constructor() {
+    if (audioCtx ==  null) audioCtx = new window.AudioContext();
+
+    this.osc = audioCtx.createOscillator();
+    this.osc.type = "sine";
+
+    this.gainNode = audioCtx.createGain();
+    this.gainNode.gain.value = 0;
+
+    this.lfo = audioCtx.createOscillator();
+    this.lfo.type = "sine";
+    this.lfo.frequency.value = 20;
+
+    this.lfoGain = audioCtx.createGain();
+    this.lfoGain.gain.value = 100;
+
+    this.lfo.connect(this.lfoGain);
+    this.lfoGain.connect(this.osc.frequency);
+
+    this.osc.connect(this.gainNode);
+    this.gainNode.connect(audioCtx.destination);
+
+    this.osc.start();
+    this.lfo.start();
+
+  }
+
+  update(pitch, lfo, volume) {
+    const now = audioCtx.currentTime;
+    this.osc.frequency.exponentialRampToValueAtTime(Math.max(20, pitch), now + 0.05);
+    this.lfo.frequency.exponentialRampToValueAtTime(Math.max(20, lfo), now + 0.05);
+    this.gainNode.gain.linearRampToValueAtTime(audioMute.state ? 0 : Math.max(0, Math.min(1, volume)) * .5, now + 0.05);
+  }
+
+  end() {
+    this.osc.disconnect();
+    this.lfo.disconnect();
+    this.gainNode.disconnect();
+  };
+}

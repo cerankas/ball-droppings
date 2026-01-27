@@ -48,7 +48,7 @@ export class Physics {
   }
 
   accelerationAtPoint(p) {
-    const a = new Vec2(0, 1000 * this.gravity);
+    const a = new Vec2(0, -1000 * this.gravity);
 
     for (const magnet of this.magnets) {
       const dx = magnet.p.x - p.x;
