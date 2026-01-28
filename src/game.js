@@ -1,6 +1,6 @@
 import { Ball } from "./ball";
 import { Source } from "./source";
-import { hitSound } from "./sound";
+import { Audio } from "./audio";
 import { filterArray } from "./util";
 import { Line } from "./line";
 import { Magnet } from "./magnet";
@@ -89,7 +89,7 @@ export class Game {
     for (const ball of this.balls) ball.move(
       dt * this.timeRate, 
       physics, 
-      speed => hitSound(speed)
+      speed => Audio.hitSound(speed)
     );
   }
 

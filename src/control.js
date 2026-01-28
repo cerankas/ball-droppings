@@ -6,6 +6,7 @@ import { Pane } from 'https://cdn.jsdelivr.net/npm/tweakpane@4.0.5/dist/tweakpan
 import { History } from "./history";
 import { Source } from "./source";
 import { Magnet } from "./magnet";
+import { Audio } from "./audio";
 
 export class Control {
   constructor(game, screen) {
@@ -199,8 +200,16 @@ export class Control {
     }
   }
 
-  setPaused(paused) { this.paused = paused; this.pauseButton.title = paused ? 'Start simulation [space]' : "Pause simulation [space]"; }
-  setSourcesPaused(paused) { this.sourcesPaused = paused; this.sourcesPauseButton.title = paused ? 'Start all sources' : "Pause all sources"; }
+  setPaused(paused) {
+    Audio.setPaused(paused);
+    this.paused = paused;
+    this.pauseButton.title = paused ? 'Start simulation [space]' : "Pause simulation [space]";
+  }
+  
+  setSourcesPaused(paused) {
+    this.sourcesPaused = paused;
+    this.sourcesPauseButton.title = paused ? 'Start all sources' : "Pause all sources";
+  }
 
   saveState = () => {
     this.saveToLocalStorage()

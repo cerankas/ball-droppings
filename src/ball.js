@@ -1,6 +1,6 @@
 import { atan, distance, calculateReflectedAngle, intersectTwoLineSegments } from "./math";
 import { Vec2 } from "./vec2";
-import { SynthSound } from "./sound";
+import { Audio } from "./audio";
 
 export class Ball {
   constructor(x, y, t = 0) {
@@ -11,7 +11,7 @@ export class Ball {
     this.t = t;
     this.trace = [];
     this.traceLen = 10000; // [ms]
-    this.synth = new SynthSound();
+    this.synth = Audio.makeSynth();
   }
 
   move(dt, physics, onHit) {
