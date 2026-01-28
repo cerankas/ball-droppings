@@ -32,7 +32,9 @@ export class Control {
     this.gui.refresh();
     if (!this.game.sources.length)
       this.game.sources.push(new Source(0, 950));
-    this.resize();
+    
+    const box = this.game.getBoundingBox();
+    this.screen.resizeToBox(...box);
   }
   
   saveToLocalStorage(id='state') {
@@ -77,20 +79,19 @@ export class Control {
   }
 
   setupEvents() {
-    window.addEventListener('resize', this.resize.bind(this));
+    window.addEventListener('resize', this.resize);
     document.addEventListener('keydown', this.keyDown, true);
     
     this.screen.canvas.addEventListener('mousedown', this.mouseDown);
     this.screen.canvas.addEventListener('mouseup', this.mouseUp);
     this.screen.canvas.addEventListener('mousemove', this.mouseMove);
+    this.screen.canvas.addEventListener('wheel', this.mouseWheel);
     
     this.screen.canvas.addEventListener('contextmenu', e => e.preventDefault());
   }
 
-  resize() {
+  resize = () => {
     this.screen.handleWindowResize();
-    const box = this.game.getBoundingBox();
-    this.screen.resizeToBox(...box);
   }
 
   keyDown = e => {
@@ -162,6 +163,8 @@ export class Control {
   }
 
   mouseDown = e => {
+    this.movedSinceMouseDown = false;
+
     if (e.button == 0) {
       if (this.hovered) {
         this.moving = this.hovered;
@@ -182,12 +185,18 @@ export class Control {
   }
 
   mouseUp = e => {
+    if (e.button == 1 && !this.movedSinceMouseDown) {
+      this.screen.smartResize(...this.game.getBoundingBox());
+    }
+
     filterArray(this.game.lines, line => distance(...line.xyxy) > 5);
     if (this.moving) this.saveState();
     this.moving = null;
   }
 
   mouseMove = e => {
+    this.movedSinceMouseDown = true;
+
     this.mouse = this.screen.toData(e.clientX, e.clientY);
     document.title = `${this.mouse.x|0} ${this.mouse.y|0}`;
 
@@ -205,6 +214,23 @@ export class Control {
       this.moving.x = this.mouse.x;
       this.moving.y = this.mouse.y;
     }
+
+    if (e.buttons & 4) {
+      const mouse0 = this.screen.toData(e.clientX - e.movementX, e.clientY - e.movementY);
+      this.screen.dataX0 -= this.mouse.x - mouse0.x;
+      this.screen.dataY0 -= this.mouse.y - mouse0.y;
+      this.screen.updateTransform();
+    }
+  }
+
+  mouseWheel = e => {
+    this.screen.dataHeight *= 1.1 ** (e.deltaY > 0 ? 1 : -1);
+    const d1 = this.screen.toData(e.clientX, e.clientY);
+    this.screen.updateTransform();
+    const d2 = this.screen.toData(e.clientX, e.clientY);
+    this.screen.dataX0 -= d2.x - d1.x;
+    this.screen.dataY0 -= d2.y - d1.y;
+    this.screen.updateTransform();
   }
 
   setAudioMuted(muted) {
