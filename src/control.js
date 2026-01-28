@@ -64,6 +64,9 @@ export class Control {
     clear.addButton({title: 'Clear balls'}).on('click', () => { this.game.balls = []; this.saveState(); });
     clear.addButton({title: 'Clear everything'}).on('click', () => { this.game.sources = []; this.game.lines = []; this.game.magnets = []; this.game.balls = []; this.saveState(); });
 
+    this.muteButton = this.gui.addButton({title: ''}).on('click', () => { this.setAudioMuted(!Audio.muted); });
+    this.setAudioMuted(Audio.muted);
+
     this.sourcesPauseButton = this.gui.addButton({title: ''}).on('click', () => { this.setSourcesPaused(!this.sourcesPaused); });
     this.setSourcesPaused(this.sourcesPaused);
 
@@ -101,6 +104,10 @@ export class Control {
     if (e.key == 'Enter' ) {
       this.setSourcesPaused(!this.sourcesPaused);
       e.preventDefault();
+    }
+    
+    if (e.key == 'm' ) {
+      this.setAudioMuted(!Audio.muted);
     }
     
     if (e.key == 'o') {
@@ -200,6 +207,11 @@ export class Control {
     }
   }
 
+  setAudioMuted(muted) {
+    Audio.setMuted(muted);
+    this.muteButton.title = Audio.muted ? 'Unmute [m]' : 'Mute [m]';
+  }
+
   setPaused(paused) {
     Audio.setPaused(paused);
     this.paused = paused;
@@ -208,7 +220,7 @@ export class Control {
   
   setSourcesPaused(paused) {
     this.sourcesPaused = paused;
-    this.sourcesPauseButton.title = paused ? 'Start all sources' : "Pause all sources";
+    this.sourcesPauseButton.title = paused ? 'Start all sources [Enter]' : "Pause all sources [Enter]";
   }
 
   saveState = () => {
