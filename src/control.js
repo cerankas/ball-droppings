@@ -15,6 +15,8 @@ export class Control {
 
     this.paused = true;
 
+    this.muted = false;
+
     this.sourcesPaused = false;
 
     this.moving = null;
@@ -66,8 +68,8 @@ export class Control {
     clear.addButton({title: 'Clear balls'}).on('click', () => { this.game.balls = []; this.saveState(); });
     clear.addButton({title: 'Clear everything'}).on('click', () => { this.game.sources = []; this.game.lines = []; this.game.magnets = []; this.game.balls = []; this.saveState(); });
 
-    this.muteButton = this.gui.addButton({title: ''}).on('click', () => { this.setAudioMuted(!Audio.muted); });
-    this.setAudioMuted(Audio.muted);
+    this.muteButton = this.gui.addButton({title: ''}).on('click', () => { this.setAudioMuted(!this.muted); });
+    this.setAudioMuted(this.muted);
 
     this.sourcesPauseButton = this.gui.addButton({title: ''}).on('click', () => { this.setSourcesPaused(!this.sourcesPaused); });
     this.setSourcesPaused(this.sourcesPaused);
@@ -81,6 +83,7 @@ export class Control {
   setupEvents() {
     window.addEventListener('resize', this.resize);
     document.addEventListener('keydown', this.keyDown, true);
+    document.addEventListener("visibilitychange", this.updateAudioState.bind(this));
     
     this.screen.canvas.addEventListener('mousedown', this.mouseDown);
     this.screen.canvas.addEventListener('mouseup', this.mouseUp);
@@ -108,7 +111,7 @@ export class Control {
     }
     
     if (e.key == 'm' ) {
-      this.setAudioMuted(!Audio.muted);
+      this.setAudioMuted(!this.muted);
     }
     
     if (e.key == 'o') {
@@ -234,12 +237,12 @@ export class Control {
   }
 
   setAudioMuted(muted) {
-    Audio.setMuted(muted);
-    this.muteButton.title = Audio.muted ? 'Unmute [m]' : 'Mute [m]';
+    this.muted = muted;
+    this.muteButton.title = this.muted ? 'Unmute [m]' : 'Mute [m]';
+    this.updateAudioState();
   }
 
   setPaused(paused) {
-    Audio.setPaused(paused);
     this.paused = paused;
     this.pauseButton.title = paused ? 'Start simulation [space]' : "Pause simulation [space]";
   }
@@ -247,6 +250,10 @@ export class Control {
   setSourcesPaused(paused) {
     this.sourcesPaused = paused;
     this.sourcesPauseButton.title = paused ? 'Start all sources [Enter]' : "Pause all sources [Enter]";
+  }
+
+  updateAudioState() {
+    Audio.setEnabled(!this.muted && !document.hidden);
   }
 
   saveState = () => {

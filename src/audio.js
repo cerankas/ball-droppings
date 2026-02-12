@@ -1,79 +1,109 @@
 export class Audio {
   static ctx = null;
 
-  static muted = false;
-  static paused = true;
+  static enabled = false;
+
+  static voices = {};
+
+  static updateTime = null;
   
-  static setMuted(state) {
-    this.muted = state;
-    this.updateState();
-  }
+  static setEnabled(state) {
+    this.enabled = state;
     
-  static setPaused(state) {
-    this.paused = state;
-    this.updateState();
+    if (!this.enabled)
+      this.terminateAllVoices();
   }
 
-  static updateState() {
-    if (document.hidden || this.muted || this.paused)
-      this.ctx?.suspend();
-    else
-      this.ctx?.resume();
-  }
-
-  static ensureInitialized() {
-    if (this.ctx) return;
-    this.ctx = new window.AudioContext();
-    document.addEventListener("visibilitychange", this.updateState.bind(this));
+  static canPlay() {
+    if (!this.enabled)
+      return false;
+    
+    if (!this.ctx)
+      this.ctx = new window.AudioContext();
+    
+    return true;
   }
   
-  static hitSound(speed, x=0, y=0) {
-    if (this.muted || this.paused) return;
-
-    this.ensureInitialized();
+  static playHit(speed, x=0, y=0) {
+    if (!this.canPlay())
+      return;
     
-    const now = this.ctx.currentTime;
-    
-    const osc = this.ctx.createOscillator();
-    osc.type = "sine";
-    
-    const gainNode = this.ctx.createGain();
-    gainNode.gain.setValueAtTime(0, now);
-    
-    gainNode.gain.linearRampToValueAtTime(.2 , now + 0.05);
-    
-    gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-    
-    const speedFreq = speed + Math.random();
-    osc.frequency.setValueAtTime(300 + speedFreq, now);
-    
-    const panner = this.ctx.createPanner();
-    panner.setPosition(x, y, -1);
-    
-    osc.connect(gainNode);
-    gainNode.connect(panner);
-    panner.connect(this.ctx.destination);
-    
-    osc.start(now);
-    osc.stop(now + 0.2);
-    
-    osc.onended = () => {
-      osc.disconnect();
-      gainNode.disconnect();
-      panner.disconnect();
-    };
+    playHit(speed, x, y);
   }  
-
-  static makeSynth() {
-    return new SynthSound();
+  
+  static playSynth(id, pitch, lfo, volume) {
+    if (!this.canPlay())
+      return;
+    
+    if (!(id in this.voices))
+      this.voices[id] = new SynthSound();
+    
+    if (this.updateTime == null)
+      this.updateTime = this.ctx.currentTime;
+    
+    this.voices[id].updateTime = this.ctx.currentTime;
+    this.voices[id].update(pitch, lfo, volume);
   }
+
+  static terminateUnusedVoices() {
+    if (this.updateTime == null)
+      this.terminateAllVoices();
+
+    for (const id of Reflect.ownKeys(this.voices))
+      if (this.voices[id].updateTime < this.updateTime)
+        this.terminateVoice(id);
+    
+    this.updateTime = null;
+  }
+
+  static terminateAllVoices() {
+    for (const id of Reflect.ownKeys(this.voices))
+      this.terminateVoice(id);
+  }
+
+  static terminateVoice(id) {
+    this.voices[id].terminate();
+    delete this.voices[id];
+  }
+}
+
+
+function playHit(speed, x, y) {
+  const now = Audio.ctx.currentTime;
+
+  const osc = Audio.ctx.createOscillator();
+  osc.type = "sine";
+  
+  const gainNode = Audio.ctx.createGain();
+  gainNode.gain.setValueAtTime(0, now);
+  
+  gainNode.gain.linearRampToValueAtTime(.2 , now + 0.05);
+  
+  gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  
+  const speedFreq = speed + Math.random();
+  osc.frequency.setValueAtTime(300 + speedFreq, now);
+  
+  const panner = Audio.ctx.createPanner();
+  panner.setPosition(x, y, -1);
+  
+  osc.connect(gainNode);
+  gainNode.connect(panner);
+  panner.connect(Audio.ctx.destination);
+  
+  osc.start(now);
+  osc.stop(now + 0.2);
+  
+  osc.onended = () => {
+    osc.disconnect();
+    gainNode.disconnect();
+    panner.disconnect();
+  };
 }
 
 
 class SynthSound {
   constructor() {
-    Audio.ensureInitialized();
-    
     this.osc = Audio.ctx.createOscillator();
     this.osc.type = "sine";
     
@@ -105,7 +135,7 @@ class SynthSound {
     this.gainNode.gain.linearRampToValueAtTime(Math.max(0, Math.min(1, volume)) * .5, now + 0.05);
   }
   
-  end() {
+  terminate() {
     this.osc.disconnect();
     this.lfo.disconnect();
     this.gainNode.disconnect();

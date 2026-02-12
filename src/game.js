@@ -89,16 +89,17 @@ export class Game {
     for (const ball of this.balls) ball.move(
       dt * this.timeRate, 
       physics, 
-      speed => Audio.hitSound(speed)
+      speed => Audio.playHit(speed)
     );
   }
 
   removeOffscreenBalls(minx, miny, maxx, maxy) { 
-    for (const ball of this.balls) {
-      ball.inBounds = ball.p.x >= minx && ball.p.x < maxx && ball.p.y >= miny && ball.p.y < maxy;
-      if (!ball.inBounds) ball.synth.end();
-    }
-    filterArray(this.balls, ball => ball.inBounds);
+    filterArray(this.balls, ball => 
+      ball.p.x >= minx && 
+      ball.p.x < maxx && 
+      ball.p.y >= miny && 
+      ball.p.y < maxy
+    );
   }
 
   draw(ctx) {

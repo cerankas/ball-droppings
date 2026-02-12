@@ -1,6 +1,7 @@
 import { Screen } from "./screen";
 import { Game } from "./game";
 import { Control } from "./control";
+import { Audio } from "./audio";
 
 
 const screen = new Screen();
@@ -29,7 +30,7 @@ function animate(currentTime) {
   game.draw(screen.ctx);
 
 
-
+  Audio.terminateUnusedVoices();
   requestAnimationFrame(animate);
 }
 
