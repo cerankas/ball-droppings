@@ -7,6 +7,8 @@ import { History } from "./history";
 import { Source } from "./source";
 import { Magnet } from "./magnet";
 import { Audio } from "./audio";
+import { SceneBrowser } from "./sceneBrowser";
+import { LocalStorage } from "./localStorage";
 
 export class Control {
   constructor(game, screen) {
@@ -67,6 +69,9 @@ export class Control {
     clear.addButton({title: 'Clear magnets'}).on('click', () => { this.game.magnets = []; this.saveState(); });
     clear.addButton({title: 'Clear balls'}).on('click', () => { this.game.balls = []; this.saveState(); });
     clear.addButton({title: 'Clear everything'}).on('click', () => { this.game.sources = []; this.game.lines = []; this.game.magnets = []; this.game.balls = []; this.saveState(); });
+
+    this.gui.addButton({title: 'Load'}).on('click', () => SceneBrowser.open(scene => this.game.setFromJSON(scene)));
+    this.gui.addButton({title: 'Save'}).on('click', () => LocalStorage.saveScene(JSON.stringify(this.game)));
 
     this.muteButton = this.gui.addButton({title: ''}).on('click', () => { this.setAudioMuted(!this.muted); });
     this.setAudioMuted(this.muted);

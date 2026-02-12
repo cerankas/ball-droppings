@@ -1,15 +1,15 @@
 import { Vec2 } from "./vec2";
 
 export class Screen {
-  constructor() {
+  constructor(canvas = document.getElementById('canvas')) {
+    this.canvas = canvas;
     this.handleWindowResize();
     this.resizeToHome();
   }
 
   handleWindowResize() {
-    this.canvas = document.getElementById('canvas');
-    this.canvas.width = document.body.clientWidth;
-    this.canvas.height = document.body.clientHeight;
+    this.canvas.width = this.canvas.parentElement.clientWidth;
+    this.canvas.height = this.canvas.parentElement.clientHeight;
     this.ctx = this.canvas.getContext('2d');
     this.ctx.font = '10px arial';
     this.ctx.textAlign = 'center';
@@ -29,7 +29,6 @@ export class Screen {
     maxx = Math.max(maxx,  500 * this.aspect);
     miny = Math.min(miny, 0);
     maxy = Math.max(maxy, 1000);
-    console.log(minx, miny, maxx, maxy)
     this.dataX0 = (minx + maxx) / 2;
     this.dataY0 = (miny + maxy) / 2;
     this.dataHeight = Math.max(maxy - miny, (maxx - minx) / this.aspect);

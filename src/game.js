@@ -8,7 +8,9 @@ import { Physics } from "./physics";
 import { Trace } from "./trace";
 
 export class Game {
-  constructor() {
+  constructor(screen) {
+    this.screen = screen;
+
     this.gravity = 1;
     this.frequency = 1;
     this.timeRate = 1;
@@ -33,6 +35,7 @@ export class Game {
     this.lines = parsed.lines?.map(Line.fromJSON) ?? [];
     this.magnets = parsed.magnets?.map(Magnet.fromJSON) ?? [];
     this.trace.fromJSON(parsed.trace);
+    this.balls = [];
   }
 
   toJSON() {
@@ -102,11 +105,14 @@ export class Game {
     );
   }
 
-  draw(ctx) {
+  draw() {
+    const ctx = this.screen.ctx;
+    this.screen.clear();
     for (const source of this.sources) source.draw(ctx);
     for (const magnet of this.magnets) magnet.draw(ctx);
     for (const line of this.lines) line.draw(ctx);
     for (const ball of this.balls) ball.draw(ctx);
+    this.drawTraces(ctx);
   }
 
   drawTraces(ctx) {
@@ -114,5 +120,11 @@ export class Game {
     ctx.strokeStyle = this.trace.color;
     ctx.lineWidth = this.trace.width;
     for (const ball of this.balls) ball.drawTrace(ctx);
+  }
+
+  simulate(dt) {
+    this.updateSources(dt);
+    this.updateBalls(dt);
+    this.removeOffscreenBalls(...this.screen.getBoundingBox());
   }
 }
