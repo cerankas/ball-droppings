@@ -10,10 +10,6 @@ export class SceneBrowser {
 
   static get container() { return document.getElementById('sceneBrowser'); }
 
-  static {
-    this.container.addEventListener('close', () => this.activeScene = false);
-  }
-  
   static open(onClick) {
     this.onClick = onClick;
     this.active = null;
@@ -29,6 +25,9 @@ export class SceneBrowser {
       const width = (document.body.clientWidth / 6) | 0;
       const height = (width / 2) | 0;
       div.style = `width: ${width}px; height: ${height}px; background-color: black;`;
+      const name = div.appendChild(document.createElement('div'));
+      name.innerHTML = scene.name;
+      name.style = 'position: absolute; margin: 2px; color: gray; font-family: arial; font-size: 10px;';
       const canvas = div.appendChild(document.createElement('canvas'));
       const screen = new Screen(canvas);
       const game = new Game(screen);
@@ -37,7 +36,7 @@ export class SceneBrowser {
       screen.resizeToBox(...box);
       game.draw(screen.ctx);
       canvas.onclick = () => { onClick(scene.json); this.container.close(); };
-      canvas.onmouseover = () => { this.active = game; };
+      canvas.onmouseover = () => { this.activeScene = game; };
       canvas.onmouseout = () => { this.activeScene = null; };
     }
   }
