@@ -73,3 +73,8 @@ export function distanceToLineSegment(x, y, x1, y1, x2, y2) {
 
   return Math.hypot(x - nearestX, y - nearestY);
 }
+
+
+export function snapToGrid(value, step) {
+  return Math.round(value / step) * step;
+}

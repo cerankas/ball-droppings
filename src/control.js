@@ -1,5 +1,5 @@
 import { Line } from "./line";
-import { distance } from "./math";
+import { distance, snapToGrid } from "./math";
 import { filterArray } from "./util";
 import { Vec2 } from "./vec2";
 import { Pane } from 'https://cdn.jsdelivr.net/npm/tweakpane@4.0.5/dist/tweakpane.min.js';
@@ -134,6 +134,23 @@ export class Control {
       this.saveState();
     }
 
+    if (e.key == 'g') {
+      this.game.gridEnabled = !this.game.gridEnabled;
+      this.saveState();
+    }
+    
+    if (e.key == '[') {
+      if (!this.game.gridEnabled) return;
+      this.game.gridSize /= 2;
+      this.saveState();
+    }
+
+    if (e.key == ']') {
+      if (!this.game.gridEnabled) return;
+      this.game.gridSize *= 2;
+      this.saveState();
+    }
+
     if (e.key == 'ArrowLeft' && this.game.timeRate > .125) {
       this.game.timeRate /= 2;
       this.saveState();
@@ -178,7 +195,7 @@ export class Control {
         this.moving = this.hovered;
       }
       else {
-        const m = this.screen.toData(e.clientX, e.clientY);
+        const m = this.mouse;
         const line = new Line(m.x, m.y, m.x, m.y);
         this.game.lines.push(line);
         this.moving = line.p2;
@@ -205,13 +222,18 @@ export class Control {
   mouseMove = e => {
     this.movedSinceMouseDown = true;
 
-    this.mouse = this.screen.toData(e.clientX, e.clientY);
+    const mouseBeforeSnap = this.screen.toData(e.clientX, e.clientY);
+    this.mouse = this.game.gridEnabled ? 
+      new Vec2(
+        snapToGrid(mouseBeforeSnap.x, this.game.gridSize), 
+        snapToGrid(mouseBeforeSnap.y, this.game.gridSize)
+      ) : mouseBeforeSnap;
     document.title = `${this.mouse.x|0} ${this.mouse.y|0}`;
 
     this.hovered = null;
     let minDistance = 20;
     for (const p of this.game.points()) {
-      const dst = distance(...this.mouse.xy, ...p.xy);
+      const dst = distance(...mouseBeforeSnap.xy, ...p.xy);
       if (minDistance > dst) {
         minDistance = dst;
         this.hovered = p;
@@ -225,8 +247,8 @@ export class Control {
 
     if (e.buttons & 4) {
       const mouse0 = this.screen.toData(e.clientX - e.movementX, e.clientY - e.movementY);
-      this.screen.dataX0 -= this.mouse.x - mouse0.x;
-      this.screen.dataY0 -= this.mouse.y - mouse0.y;
+      this.screen.dataX0 -= mouseBeforeSnap.x - mouse0.x;
+      this.screen.dataY0 -= mouseBeforeSnap.y - mouse0.y;
       this.screen.updateTransform();
     }
   }

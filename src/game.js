@@ -6,6 +6,7 @@ import { Line } from "./line";
 import { Magnet } from "./magnet";
 import { Physics } from "./physics";
 import { Trace } from "./trace";
+import { snapToGrid } from "./math";
 
 export class Game {
   constructor(screen) {
@@ -21,6 +22,9 @@ export class Game {
     this.sources = [];
     this.lines = [];
     this.magnets = [];
+
+    this.gridEnabled = false;
+    this.gridSize = 50;
   }
 
   setFromJSON(str) {
@@ -36,6 +40,9 @@ export class Game {
     this.magnets = parsed.magnets?.map(Magnet.fromJSON) ?? [];
     this.trace.fromJSON(parsed.trace);
     this.balls = [];
+
+    this.gridEnabled = parsed?.gridEnabled ?? false;
+    this.gridSize = parsed?.gridSize ?? 50;
   }
 
   toJSON() {
@@ -47,6 +54,8 @@ export class Game {
       lines: this.lines,
       magnets: this.magnets,
       trace: this.trace,
+      gridEnabled: this.gridEnabled,
+      gridSize: this.gridSize,
     };
   }
 
@@ -108,18 +117,32 @@ export class Game {
   draw() {
     const ctx = this.screen.ctx;
     this.screen.clear();
+    this.drawTraces();
+    if (this.gridEnabled) this.drawGrid();
     for (const source of this.sources) source.draw(ctx);
     for (const magnet of this.magnets) magnet.draw(ctx);
     for (const line of this.lines) line.draw(ctx);
     for (const ball of this.balls) ball.draw(ctx);
-    this.drawTraces(ctx);
   }
 
-  drawTraces(ctx) {
+  drawTraces() {
     if (!this.trace.draw) return;
+    const ctx = this.screen.ctx;
     ctx.strokeStyle = this.trace.color;
     ctx.lineWidth = this.trace.width;
     for (const ball of this.balls) ball.drawTrace(ctx);
+  }
+
+  drawGrid() {
+    const [minx, miny, maxx, maxy] = this.screen.getBoundingBox();
+    const size = this.gridSize;
+    const ctx = this.screen.ctx;
+    ctx.fillStyle = 'grey';
+    for (let x = snapToGrid(minx, size); x <= maxx; x += size) {
+      for (let y = snapToGrid(miny, size); y <= maxy; y += size) {
+        ctx.fillRect(x - .5, y - .5, 1, 1);
+      }
+    }
   }
 
   simulate(dt) {
