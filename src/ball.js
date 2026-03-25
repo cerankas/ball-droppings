@@ -1,6 +1,4 @@
-import { atan, distance, calculateReflectedAngle, intersectTwoLineSegments } from "./math";
 import { Vec2 } from "./vec2";
-import { Audio } from "./audio";
 
 export class Ball {
   constructor(x, y, t = 0) {
@@ -25,8 +23,6 @@ export class Ball {
     }
     const excess = this.trace.length - 2000;
     if (excess > 0) this.trace.splice(0, excess);
-    const v = (this.v.x ** 2 + this.v.y ** 2) ** .5;
-    Audio.playSynth(this.id, 100 + Math.abs(this.p.x), 10 + Math.abs(this.p.y/100), v/10000)
   }
 
   draw(ctx) {

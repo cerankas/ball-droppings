@@ -97,12 +97,22 @@ export class Game {
   }
 
   updateBalls(dt) { 
+    const boundingBox = this.screen.getBoundingBox();
     const physics = new Physics(this.gravity, this.lines, this.magnets);
     for (const ball of this.balls) ball.move(
       dt * this.timeRate, 
       physics, 
-      speed => Audio.playHit(speed)
+      inBoundingBox(...ball.p.xy, ...boundingBox) ? speed => Audio.playHit(speed) : () => {}
     );
+  }
+
+  playBallSounds() {
+    const boundingBox = this.screen.getBoundingBox();
+    for (const ball of this.balls) {
+      if (!inBoundingBox(...ball.p.xy, ...boundingBox)) continue;
+      const v = Math.hypot(ball.v.x, ball.v.y);
+      Audio.playSynth(ball.id, 100 + Math.abs(ball.p.x), 10 + Math.abs(ball.p.y/100), v/10000);
+    }
   }
 
   removeOffscreenBalls() {
@@ -145,6 +155,7 @@ export class Game {
   simulate(dt) {
     this.updateSources(dt);
     this.updateBalls(dt);
+    this.playBallSounds();
     this.removeOffscreenBalls();
   }
 }
