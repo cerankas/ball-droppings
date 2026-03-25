@@ -6,7 +6,7 @@ import { Line } from "./line";
 import { Magnet } from "./magnet";
 import { Physics } from "./physics";
 import { Trace } from "./trace";
-import { snapToGrid } from "./math";
+import { inBoundingBox, snapToGrid } from "./math";
 
 export class Game {
   constructor(screen) {
@@ -105,13 +105,10 @@ export class Game {
     );
   }
 
-  removeOffscreenBalls(minx, miny, maxx, maxy) { 
-    filterArray(this.balls, ball => 
-      ball.p.x >= minx && 
-      ball.p.x < maxx && 
-      ball.p.y >= miny && 
-      ball.p.y < maxy
-    );
+  removeOffscreenBalls() {
+    const max = 5000;
+    const boundingBox = [-max, -max, max, max]; 
+    filterArray(this.balls, ball => inBoundingBox(...ball.p.xy, ...boundingBox));
   }
 
   draw() {
@@ -148,6 +145,6 @@ export class Game {
   simulate(dt) {
     this.updateSources(dt);
     this.updateBalls(dt);
-    this.removeOffscreenBalls(...this.screen.getBoundingBox());
+    this.removeOffscreenBalls();
   }
 }

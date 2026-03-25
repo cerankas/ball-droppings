@@ -78,3 +78,13 @@ export function distanceToLineSegment(x, y, x1, y1, x2, y2) {
 export function snapToGrid(value, step) {
   return Math.round(value / step) * step;
 }
+
+
+export function inBoundingBox(x, y, minx, miny, maxx, maxy) {
+  return (
+    x >= minx && 
+    x <= maxx && 
+    y >= miny && 
+    y <= maxy
+  );
+}
