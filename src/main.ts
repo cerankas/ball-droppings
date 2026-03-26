@@ -15,19 +15,19 @@ control.loadFromLocalStorage();
 
 let lastTime = 0;
 
-function animate(currentTime) {
+function animate(currentTime: number) {
   const dt = Math.min((currentTime - lastTime) / 1000, .1);
   lastTime = currentTime;
   
   if (SceneBrowser.opened) {
     SceneBrowser.activeScene?.simulate(dt);
-    SceneBrowser.activeScene?.draw(dt);
+    SceneBrowser.activeScene?.draw();
   }
   else {
     if (!control.paused)
       game.simulate(dt);
     game.draw();
-    control.draw(screen.ctx);
+    control.draw();
   }
 
   Audio.terminateUnusedVoices();

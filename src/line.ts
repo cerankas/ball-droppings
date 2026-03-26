@@ -2,12 +2,15 @@ import { Point } from "./point";
 
 
 export class Line {
-  constructor(x1, y1, x2, y2) {
+  points: [Point, Point];
+  isHit = false;
+
+  constructor(x1:number, y1:number, x2:number, y2:number) {
     this.points = [new Point(x1, y1, this), new Point(x2, y2, this)];
   }
   
-  static fromJSON(parsed) {
-    return new Line(...parsed.xyxy);
+  static fromJSON(data: ReturnType<Line['toJSON']>) {
+    return new Line(...data.xyxy);
   }
 
   toJSON() {
@@ -17,11 +20,13 @@ export class Line {
   get p1() { return this.points[0]; }
   get p2() { return this.points[1]; }
   
-  get xyxy() { return [...this.p1.xy, ...this.p2.xy]; }
+  get xyxy(): [number, number, number, number] { 
+    return [...this.p1.xy, ...this.p2.xy]; 
+  }
  
   hit() { this.isHit = true; }
 
-  draw(ctx, color = 'white') {
+  draw(ctx:CanvasRenderingContext2D, color = 'white') {
     ctx.strokeStyle = color;
     ctx.lineWidth = this.isHit ? 3 : 1;
     ctx.beginPath();
@@ -31,7 +36,7 @@ export class Line {
     this.isHit = false;
   }
 
-  drawSelected(ctx) {
+  drawSelected(ctx:CanvasRenderingContext2D) {
     this.draw(ctx, 'yellow');
   }
 }

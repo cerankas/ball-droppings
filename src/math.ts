@@ -1,7 +1,7 @@
-export const inOrder = (a, b, c) => (a <= b && b <= c) || (a >= b && b >= c);
+export const inOrder = (a:number, b:number, c:number) => (a <= b && b <= c) || (a >= b && b >= c);
 
 
-export function atan(x1, y1, x2, y2) {
+export function atan(x1:number, y1:number, x2:number, y2:number) {
   const dx = x2 - x1;
   const dy = y2 - y1;
   
@@ -10,13 +10,13 @@ export function atan(x1, y1, x2, y2) {
 }
 
 
-export const distance = (x1, y1, x2, y2) => Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+export const distance = (x1:number, y1:number, x2:number, y2:number) => Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
 
 
-export const calculateReflectedAngle = (incidenceAngle, reflectingSurfaceAngle) => 2 * reflectingSurfaceAngle - incidenceAngle;
+export const calculateReflectedAngle = (incidenceAngle:number, reflectingSurfaceAngle:number) => 2 * reflectingSurfaceAngle - incidenceAngle;
 
 
-export function intersectTwoLineSegments(x1, y1, x2, y2, x3, y3, x4, y4) {
+export function intersectTwoLineSegments(x1:number, y1:number, x2:number, y2:number, x3:number, y3:number, x4:number, y4:number): [number,number]|null {
   const denom = (y4 - y3) * (x2 - x1) - (x4 - x3) * (y2 - y1);
 
   if (!denom) return null;
@@ -33,7 +33,7 @@ export function intersectTwoLineSegments(x1, y1, x2, y2, x3, y3, x4, y4) {
 }
 
 
-export function lineSegmentIntersectsCircle(x1, y1, x2, y2, xc, yc, r) {
+export function lineSegmentIntersectsCircle(x1:number, y1:number, x2:number, y2:number, xc:number, yc:number, r:number) {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const dr2 = dx**2 + dy**2;
@@ -56,7 +56,7 @@ export function lineSegmentIntersectsCircle(x1, y1, x2, y2, xc, yc, r) {
 }
 
 
-export function distanceToLineSegment(x, y, x1, y1, x2, y2) {
+export function distanceToLineSegment(x:number, y:number, x1:number, y1:number, x2:number, y2:number) {
   const dx = x2 - x1;
   const dy = y2 - y1;
 
@@ -75,12 +75,12 @@ export function distanceToLineSegment(x, y, x1, y1, x2, y2) {
 }
 
 
-export function snapToGrid(value, step) {
+export function snapToGrid(value:number, step:number) {
   return Math.round(value / step) * step;
 }
 
 
-export function inBoundingBox(x, y, minx, miny, maxx, maxy) {
+export function inBoundingBox(x:number, y:number, minx:number, miny:number, maxx:number, maxy:number) {
   return (
     x >= minx && 
     x <= maxx && 

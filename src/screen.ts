@@ -1,16 +1,25 @@
 import { Vec2 } from "./vec2";
 
 export class Screen {
-  constructor(canvas = document.getElementById('canvas')) {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D|null = null;
+  dataX0 = 0;
+  dataY0 = 0;
+  dataHeight = 1000;
+  scale = 1;
+
+  constructor(canvas = document.getElementById('canvas') as HTMLCanvasElement) {
     this.canvas = canvas;
     this.handleWindowResize();
     this.resizeToHome();
   }
 
   handleWindowResize() {
+    if (!this.canvas.parentElement) throw Error;
     this.canvas.width = this.canvas.parentElement.clientWidth;
     this.canvas.height = this.canvas.parentElement.clientHeight;
     this.ctx = this.canvas.getContext('2d');
+    if (!this.ctx) throw Error;
     this.ctx.font = '10px arial';
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
@@ -24,7 +33,7 @@ export class Screen {
     this.updateTransform();
   }
 
-  resizeToBox(minx, miny, maxx, maxy) {
+  resizeToBox(minx: number, miny: number, maxx: number, maxy: number) {
     minx = Math.min(minx, -500 * this.aspect);
     maxx = Math.max(maxx,  500 * this.aspect);
     miny = Math.min(miny, 0);
@@ -35,7 +44,8 @@ export class Screen {
     this.updateTransform();
   }
 
-  smartResize(minx, miny, maxx, maxy) {
+  smartResize(minx: number, miny: number, maxx: number, maxy: number) {
+    if (!this.ctx) throw Error;
     const t0 = JSON.stringify(this.ctx.getTransform());
     this.resizeToBox(minx, miny, maxx, maxy);
     if (t0 != JSON.stringify(this.ctx.getTransform())) return;
@@ -43,6 +53,7 @@ export class Screen {
   }
 
   updateTransform() {
+    if (!this.ctx) throw Error;
     this.scale = this.height / this.dataHeight;
     this.ctx.resetTransform();
     this.ctx.translate(this.width / 2, this.height / 2)
@@ -50,7 +61,7 @@ export class Screen {
     this.ctx.translate(-this.dataX0, -this.dataY0);
   }
 
-  getBoundingBox() {
+  getBoundingBox(): [number, number, number, number] {
     const half = this.dataHeight / 2;
     const minx = this.dataX0 - half * this.aspect;
     const maxx = this.dataX0 + half * this.aspect;
@@ -59,12 +70,14 @@ export class Screen {
     return [minx, miny, maxx, maxy];
   }
 
-  fromData(x, y) {
+  fromData(x: number, y: number) {
+    if (!this.ctx) throw Error;
     const t = this.ctx.getTransform();
     return new Vec2(t.a * x + t.e, t.d * y + t.f);
   }
 
-  toData(x, y) {
+  toData(x: number, y: number) {
+    if (!this.ctx) throw Error;
     const t = this.ctx.getTransform();
     return new Vec2((x - t.e) / t.a, (y - t.f) / t.d);
   }
@@ -74,6 +87,7 @@ export class Screen {
   get aspect() { return this.width / this.height; }
   
   clear() { 
+    if (!this.ctx) throw Error;
     this.ctx.save();
     this.ctx.resetTransform();
     this.ctx.clearRect(0,0,this.width,this.height); 

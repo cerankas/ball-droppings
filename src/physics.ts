@@ -1,15 +1,17 @@
 import { calculateReflectedAngle, distance, distanceToLineSegment } from "./math";
 import { Vec2 } from "./vec2";
 import { intersectTwoLineSegments } from "./math";
+import { Line } from "./line";
+import { Magnet } from "./magnet";
 
 export class Physics {
-  constructor(gravity = 1, lines = [], magnets = []) {
-    this.gravity = gravity;
-    this.lines = lines;
-    this.magnets = magnets;
-  }
+  constructor(
+    public gravity = 1, 
+    public lines: Line[] = [], 
+    public magnets: Magnet[] = []
+  ) {}
 
-  movePoint(dt, p, v, onHit) {
+  movePoint(dt: number, p: Vec2, v: Vec2, onHit: (speed: number, line: Line) => void) {
     const a = this.accelerationAtPoint(p);
     
     v.x += a.x * dt;
@@ -47,7 +49,7 @@ export class Physics {
     }
   }
 
-  accelerationAtPoint(p) {
+  accelerationAtPoint(p: Vec2) {
     const a = new Vec2(0, -1000 * this.gravity);
 
     for (const magnet of this.magnets) {
@@ -62,11 +64,11 @@ export class Physics {
     return a;
   }
 
-  filterCollidableLines(p, range) {
+  filterCollidableLines(p: Vec2, range: number) {
     return this.lines.filter(line => distanceToLineSegment(...p.xy, ...line.xyxy) < range);
   }
 
-  collisionWithLines(p1, p2, lines) {
+  collisionWithLines(p1: Vec2, p2: Vec2, lines: Line[]) {
     let hit = null;
 
     for (const hitLine of lines) {
@@ -79,7 +81,7 @@ export class Physics {
 
       if (distanceToHit < 1e-10) continue;
 
-      if (hit && distanceToHit > hit.hitDistance) continue;
+      if (hit && distanceToHit > hit.distanceToHit) continue;
 
       hit = {distanceToHit, hitPoint, hitLine};
     }

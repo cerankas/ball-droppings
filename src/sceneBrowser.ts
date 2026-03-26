@@ -3,16 +3,16 @@ import { LocalStorage } from "./localStorage";
 import { Screen } from "./screen";
 
 export class SceneBrowser {
-  static scenes = [];
-  static activeScene = null;
+  static scenes: Game[] = [];
+  static activeScene: Game|null = null;
+  static onClick: (scene: string) => void;
 
   static get opened() { return this.container.open; }
 
-  static get container() { return document.getElementById('sceneBrowser'); }
+  static get container() { return document.getElementById('sceneBrowser') as HTMLDialogElement; }
 
-  static open(onClick) {
+  static open(onClick: (scene: string)=>void) {
     this.onClick = onClick;
-    this.active = null;
     this.container.innerHTML = '';
     this.container.showModal();
     const container = this.container.appendChild(document.createElement('div'));
@@ -34,15 +34,10 @@ export class SceneBrowser {
       game.setFromJSON(scene.json);
       const box = game.getBoundingBox();
       screen.resizeToBox(...box);
-      game.draw(screen.ctx);
+      game.draw();
       canvas.onclick = () => { onClick(scene.json); this.container.close(); };
       canvas.onmouseover = () => { this.activeScene = game; };
       canvas.onmouseout = () => { this.activeScene = null; };
     }
-  }
-
-  static animate(dt) {
-    if (!this.activeScene) return;
-    this.activeScene.animate(dt);
   }
 }

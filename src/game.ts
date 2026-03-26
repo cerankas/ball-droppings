@@ -7,9 +7,22 @@ import { Magnet } from "./magnet";
 import { Physics } from "./physics";
 import { Trace } from "./trace";
 import { inBoundingBox, snapToGrid } from "./math";
+import { Screen } from "./screen";
 
 export class Game {
-  constructor(screen) {
+  screen: Screen;
+  gravity: number;
+  frequency: number;
+  timeRate: number;
+  trace: Trace;
+  balls: Ball[];
+  sources: Source[];
+  lines: Line[];
+  magnets: Magnet[];
+  gridEnabled: boolean;
+  gridSize: number;
+
+  constructor(screen: Screen) {
     this.screen = screen;
 
     this.gravity = 1;
@@ -27,7 +40,7 @@ export class Game {
     this.gridSize = 50;
   }
 
-  setFromJSON(str) {
+  setFromJSON(str: string | null) {
     if (!str) return;
     const parsed = JSON.parse(str);
 
@@ -38,7 +51,7 @@ export class Game {
     this.sources = parsed.sources?.map(Source.fromJSON) ?? [];
     this.lines = parsed.lines?.map(Line.fromJSON) ?? [];
     this.magnets = parsed.magnets?.map(Magnet.fromJSON) ?? [];
-    this.trace.fromJSON(parsed.trace);
+    this.trace.setFromJSON(parsed.trace);
     this.balls = [];
 
     this.gridEnabled = parsed?.gridEnabled ?? false;
@@ -68,7 +81,7 @@ export class Game {
     for (const source of this.sources) yield source.p;
   }
 
-  getBoundingBox() {
+  getBoundingBox(): [number, number, number, number] {
     let minx = 1e10, miny = 1e10, maxx = -1e10, maxy = -1e10;
     for (const p of this.points()) {
       if (minx > p.x) minx = p.x;
@@ -80,15 +93,15 @@ export class Game {
     return [minx, miny, maxx, maxy];
   }
 
-  deleteElement(element) {
-    const notElement = item => item !== element;
+  deleteElement(element:any) {
+    const notElement = (item:any) => item !== element;
 
     this.lines = this.lines.filter(notElement);
     this.sources = this.sources.filter(notElement);
     this.magnets = this.magnets.filter(notElement);
   }
 
-  updateSources(dt) { 
+  updateSources(dt: number) { 
     for (const source of this.sources) source.update(
       dt * this.timeRate,
       1 / this.frequency, 
@@ -96,7 +109,7 @@ export class Game {
     );
   }
 
-  updateBalls(dt) { 
+  updateBalls(dt: number) { 
     const boundingBox = this.screen.getBoundingBox();
     const physics = new Physics(this.gravity, this.lines, this.magnets);
     for (const ball of this.balls) ball.move(
@@ -117,12 +130,12 @@ export class Game {
 
   removeOffscreenBalls() {
     const max = 5000;
-    const boundingBox = [-max, -max, max, max]; 
-    filterArray(this.balls, ball => inBoundingBox(...ball.p.xy, ...boundingBox));
+    filterArray(this.balls, ball => inBoundingBox(...ball.p.xy, -max, -max, max, max));
   }
 
   draw() {
     const ctx = this.screen.ctx;
+    if (!ctx) return;
     this.screen.clear();
     this.drawTraces();
     if (this.gridEnabled) this.drawGrid();
@@ -135,6 +148,7 @@ export class Game {
   drawTraces() {
     if (!this.trace.draw) return;
     const ctx = this.screen.ctx;
+    if (!ctx) return;
     ctx.strokeStyle = this.trace.color;
     ctx.lineWidth = this.trace.width;
     for (const ball of this.balls) ball.drawTrace(ctx);
@@ -144,6 +158,7 @@ export class Game {
     const [minx, miny, maxx, maxy] = this.screen.getBoundingBox();
     const size = this.gridSize;
     const ctx = this.screen.ctx;
+    if (!ctx) return;
     ctx.fillStyle = 'grey';
     for (let x = snapToGrid(minx, size); x <= maxx; x += size) {
       for (let y = snapToGrid(miny, size); y <= maxy; y += size) {
@@ -152,7 +167,7 @@ export class Game {
     }
   }
 
-  simulate(dt) {
+  simulate(dt: number) {
     this.updateSources(dt);
     this.updateBalls(dt);
     this.playBallSounds();

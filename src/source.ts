@@ -1,15 +1,21 @@
 import { Point } from "./point";
 
 export class Source {
-  constructor(x, y, frequency = 1, r = 5) {
-    this.p = new Point(x, y, this);
-    this.frequency = frequency,
-    this.r = r;
+  p: Point;
+  frequency: number;
+  r: number;
+  t: number;
+
+  constructor(data: Partial<ReturnType<Source['toJSON']>>) {
+    if (!data.xy) throw Error;
+    this.p = new Point(...data.xy, this);
+    this.frequency = data.frequency ?? 1;
+    this.r = data.r ?? 5;
     this.t = 0;
   }
 
-  static fromJSON(parsed) {
-    return new Source(...parsed.xy, parsed.frequency, parsed.r);
+  static fromJSON(data: ReturnType<Source['toJSON']>) {
+    return new Source(data);
   }
 
   toJSON() {
@@ -18,7 +24,7 @@ export class Source {
 
   get xy() { return this.p.xy; }
 
-  update(dt, period, spawn) {
+  update(dt:number, period:number, spawn:(x:number, y:number, t:number)=>void) {
     this.t -= dt;
     while (this.t > 2 * period) this.t -= period;
     if (this.t <= 0) {
@@ -27,7 +33,7 @@ export class Source {
     }
   }
 
-  draw(ctx) {
+  draw(ctx:CanvasRenderingContext2D) {
     ctx.strokeStyle = 'white';
     ctx.lineWidth = 1;
     ctx.beginPath();

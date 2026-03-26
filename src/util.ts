@@ -1,4 +1,4 @@
-export function filterArray(array, condition) {
+export function filterArray<T>(array:T[], condition:(item:T)=>boolean) {
   let i = 0;
   while (i < array.length) {
     if (condition(array[i])) {

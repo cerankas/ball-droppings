@@ -1,12 +1,11 @@
-export class History {
-  stack = [];
+export class History<T> {
+  stack:T[] = [];
   pointer = -1;
 
-  constructor(restoreItem) {
-    this.restoreItem = restoreItem;
+  constructor(public restoreItem: (item:T)=>void) {
   }
 
-  store(item) {
+  store(item:T) {
     if (this.stack.length && this.currentItem() === item) return;
     if (this.hasItemsAfterPointer()) this.deleteItemsAfterPointer();
     this.stack.push(item);

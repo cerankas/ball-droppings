@@ -1,14 +1,19 @@
 import { Point } from "./point";
 
 export class Magnet {
-  constructor(x, y, force = 1, r = 5) {
-    this.p = new Point(x, y, this);
-    this.force = force;
-    this.r = r;
+  p:Point;
+  force:number;
+  r:number;
+
+  constructor(data: Partial<ReturnType<Magnet['toJSON']>>) {
+    if (!data.xy) throw Error;
+    this.p = new Point(...data.xy, this);
+    this.force = data.force ?? 1;
+    this.r = data.r ?? 5;
   }
 
-  static fromJSON(parsed) {
-    return new Magnet(...parsed.xy, parsed.force, parsed.r);
+  static fromJSON(data: ReturnType<Magnet['toJSON']>) {
+    return new Magnet(data);
   }
 
   toJSON() {
@@ -17,7 +22,7 @@ export class Magnet {
 
   get xy() { return this.p.xy; }
 
-  draw(ctx, color = 'white') {
+  draw(ctx:CanvasRenderingContext2D, color = 'white') {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -30,7 +35,7 @@ export class Magnet {
     ctx.fill();
   }
 
-  drawSelected(ctx) {
+  drawSelected(ctx:CanvasRenderingContext2D) {
     this.draw(ctx, 'yellow');
   }
 }

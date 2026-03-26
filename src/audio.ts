@@ -1,44 +1,51 @@
 export class Audio {
-  static ctx = null;
+  static ctx:AudioContext|null = null;
 
   static enabled = false;
 
-  static voices = {};
+  static voices: {[id:symbol]:SynthSound} = {};
 
-  static updateTime = null;
+  static updateTime = 0;
   
-  static setEnabled(state) {
+  static setEnabled(state:boolean) {
     this.enabled = state;
     
     if (!this.enabled)
       this.terminateAllVoices();
   }
 
+  static *voiceIDs() {
+    for (const id of Reflect.ownKeys(this.voices)) {
+      if (typeof(id) != 'symbol') throw Error;
+      yield id;
+    }
+  }
+
   static canPlay() {
-    if (!this.enabled)
-      return false;
+    if (!this.enabled) return false;
     
-    if (!this.ctx)
-      this.ctx = new window.AudioContext();
+    if (!this.ctx) this.ctx = new window.AudioContext();
     
+    if (!this.ctx) return false;
+
     return true;
   }
   
-  static playHit(speed, x=0, y=0) {
-    if (!this.canPlay())
-      return;
+  static playHit(speed:number, x=0, y=0) {
+    if (!this.canPlay()) return;
     
     playHit(speed, x, y);
   }  
   
-  static playSynth(id, pitch, lfo, volume) {
-    if (!this.canPlay())
-      return;
+  static playSynth(id:symbol, pitch:number, lfo:number, volume:number) {
+    if (!this.canPlay()) return;
+
+    if (!this.ctx) return;
     
     if (!(id in this.voices))
       this.voices[id] = new SynthSound();
     
-    if (this.updateTime == null)
+    if (!this.updateTime)
       this.updateTime = this.ctx.currentTime;
     
     this.voices[id].updateTime = this.ctx.currentTime;
@@ -46,29 +53,31 @@ export class Audio {
   }
 
   static terminateUnusedVoices() {
-    if (this.updateTime == null)
+    if (!this.updateTime)
       this.terminateAllVoices();
 
-    for (const id of Reflect.ownKeys(this.voices))
+    for (const id of this.voiceIDs())
       if (this.voices[id].updateTime < this.updateTime)
         this.terminateVoice(id);
     
-    this.updateTime = null;
+    this.updateTime = 0;
   }
 
   static terminateAllVoices() {
-    for (const id of Reflect.ownKeys(this.voices))
+    for (const id of this.voiceIDs())
       this.terminateVoice(id);
   }
 
-  static terminateVoice(id) {
+  static terminateVoice(id:symbol) {
     this.voices[id].terminate();
     delete this.voices[id];
   }
 }
 
 
-function playHit(speed, x, y) {
+function playHit(speed:number, x:number, y:number) {
+  if (!Audio.ctx) return;
+
   const now = Audio.ctx.currentTime;
 
   const osc = Audio.ctx.createOscillator();
@@ -103,7 +112,15 @@ function playHit(speed, x, y) {
 
 
 class SynthSound {
+  osc:OscillatorNode;
+  gainNode:GainNode;
+  lfo:OscillatorNode;
+  lfoGain:GainNode;
+  updateTime = 0;
+
   constructor() {
+    if (!Audio.ctx) throw Error;
+
     this.osc = Audio.ctx.createOscillator();
     this.osc.type = "sine";
     
@@ -128,7 +145,8 @@ class SynthSound {
     
   }
   
-  update(pitch, lfo, volume) {
+  update(pitch:number, lfo:number, volume:number) {
+    if (!Audio.ctx) throw Error;
     const now = Audio.ctx.currentTime;
     this.osc.frequency.exponentialRampToValueAtTime(Math.max(20, pitch), now + 0.05);
     this.lfo.frequency.exponentialRampToValueAtTime(Math.max(20, lfo), now + 0.05);

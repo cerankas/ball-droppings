@@ -2,16 +2,34 @@ import { Line } from "./line";
 import { distance, snapToGrid } from "./math";
 import { filterArray } from "./util";
 import { Vec2 } from "./vec2";
+// @ts-ignore
 import { Pane } from 'https://cdn.jsdelivr.net/npm/tweakpane@4.0.5/dist/tweakpane.min.js';
-import { History } from "./history";
 import { Source } from "./source";
 import { Magnet } from "./magnet";
 import { Audio } from "./audio";
 import { SceneBrowser } from "./sceneBrowser";
 import { LocalStorage } from "./localStorage";
+import { Game } from "./game";
+import { Screen } from "./screen";
+import { Point } from "./point";
 
 export class Control {
-  constructor(game, screen) {
+  game: Game;
+  screen: Screen;
+  paused: boolean;
+  muted: boolean;
+  sourcesPaused: boolean;
+  moving: Point|null;
+  hovered: Point|null;
+  mouse: Vec2;
+  gui: any;
+  guiZeroState: any;
+  muteButton: any;
+  sourcesPauseButton: any;
+  pauseButton: any;
+  movedSinceMouseDown = false;
+
+  constructor(game: Game, screen: Screen) {
     this.game = game;
     this.screen = screen;
 
@@ -25,8 +43,6 @@ export class Control {
     this.hovered = null;
     this.mouse = new Vec2(0,0);
 
-    this.history = new History();
-    
     this.setupGui();
     this.setupEvents();
   }
@@ -35,7 +51,7 @@ export class Control {
     this.game.setFromJSON(localStorage.getItem(id));
     this.gui.refresh();
     if (!this.game.sources.length)
-      this.game.sources.push(new Source(0, 950));
+      this.game.sources.push(new Source({xy:[0, 950]}));
     
     const box = this.game.getBoundingBox();
     this.screen.resizeToBox(...box);
@@ -56,7 +72,6 @@ export class Control {
     trace.addBinding(this.game.trace, 'draw');
     trace.addBinding(this.game.trace, 'color', { picker: 'inline', expanded: false });
     trace.addBinding(this.game.trace, 'width');
-    trace.addButton({title: 'Clear traces'}).on('click', () => { this.screen.clearbg(); });
     
     this.guiZeroState = this.gui.exportState();
     
@@ -102,7 +117,7 @@ export class Control {
     this.screen.handleWindowResize();
   }
 
-  keyDown = e => {
+  keyDown = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
 
     if (e.key == ' ' ) {
@@ -120,17 +135,17 @@ export class Control {
     }
     
     if (e.key == 'o') {
-      this.game.sources.push(new Source(...this.mouse.xy));
+      this.game.sources.push(new Source({xy:this.mouse.xy}));
       this.saveState();
     }
     
     if (e.key == '-') {
-      this.game.magnets.push(new Magnet(...this.mouse.xy, -100000));
+      this.game.magnets.push(new Magnet({xy:this.mouse.xy, force:-100000}));
       this.saveState();
     }
     
     if (e.key == '+' || e.key == '=') {
-      this.game.magnets.push(new Magnet(...this.mouse.xy, +100000));
+      this.game.magnets.push(new Magnet({xy:this.mouse.xy, force:+100000}));
       this.saveState();
     }
 
@@ -187,7 +202,7 @@ export class Control {
     };
   }
 
-  mouseDown = e => {
+  mouseDown = (e: MouseEvent) => {
     this.movedSinceMouseDown = false;
 
     if (e.button == 0) {
@@ -209,7 +224,7 @@ export class Control {
     }
   }
 
-  mouseUp = e => {
+  mouseUp = (e: MouseEvent) => {
     if (e.button == 1 && !this.movedSinceMouseDown) {
       this.screen.smartResize(...this.game.getBoundingBox());
     }
@@ -219,7 +234,7 @@ export class Control {
     this.moving = null;
   }
 
-  mouseMove = e => {
+  mouseMove = (e:MouseEvent) => {
     this.movedSinceMouseDown = true;
 
     const mouseBeforeSnap = this.screen.toData(e.clientX, e.clientY);
@@ -253,7 +268,7 @@ export class Control {
     }
   }
 
-  mouseWheel = e => {
+  mouseWheel = (e: WheelEvent) => {
     this.screen.dataHeight *= 1.1 ** (e.deltaY > 0 ? 1 : -1);
     const d1 = this.screen.toData(e.clientX, e.clientY);
     this.screen.updateTransform();
@@ -263,18 +278,18 @@ export class Control {
     this.screen.updateTransform();
   }
 
-  setAudioMuted(muted) {
+  setAudioMuted(muted: boolean) {
     this.muted = muted;
     this.muteButton.title = this.muted ? 'Unmute [m]' : 'Mute [m]';
     this.updateAudioState();
   }
 
-  setPaused(paused) {
+  setPaused(paused: boolean) {
     this.paused = paused;
     this.pauseButton.title = paused ? 'Start simulation [space]' : "Pause simulation [space]";
   }
   
-  setSourcesPaused(paused) {
+  setSourcesPaused(paused: boolean) {
     this.sourcesPaused = paused;
     this.sourcesPauseButton.title = paused ? 'Start all sources [Enter]' : "Pause all sources [Enter]";
   }
@@ -288,7 +303,9 @@ export class Control {
     this.gui.refresh();
   }
 
-  draw(ctx) {
+  draw() {
+    const ctx = this.screen.ctx;
+    if (!ctx) return;
     if (this.hovered) {
       ctx.fillStyle = 'red';
       ctx.lineWidth = 1;
