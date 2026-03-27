@@ -9,12 +9,12 @@ import { Magnet } from "./magnet";
 import { Audio } from "./audio";
 import { SceneBrowser } from "./sceneBrowser";
 import { LocalStorage } from "./localStorage";
-import { Game } from "./game";
+import { Scene } from "./scene";
 import { Screen } from "./screen";
 import { Point } from "./point";
 
 export class Control {
-  game: Game;
+  scene: Scene;
   screen: Screen;
   paused: boolean;
   muted: boolean;
@@ -29,8 +29,8 @@ export class Control {
   pauseButton: any;
   movedSinceMouseDown = false;
 
-  constructor(game: Game, screen: Screen) {
-    this.game = game;
+  constructor(scene: Scene, screen: Screen) {
+    this.scene = scene;
     this.screen = screen;
 
     this.paused = true;
@@ -48,30 +48,30 @@ export class Control {
   }
 
   loadFromLocalStorage(id='state') {
-    this.game.setFromJSON(localStorage.getItem(id));
+    this.scene.setFromJSON(localStorage.getItem(id));
     this.gui.refresh();
-    if (!this.game.sources.length)
-      this.game.sources.push(new Source({xy:[0, 950]}));
+    if (!this.scene.sources.length)
+      this.scene.sources.push(new Source({xy:[0, 950]}));
     
-    const box = this.game.getBoundingBox();
+    const box = this.scene.getBoundingBox();
     this.screen.resizeToBox(...box);
   }
   
   saveToLocalStorage(id='state') {
-    localStorage.setItem(id, JSON.stringify(this.game));
+    localStorage.setItem(id, JSON.stringify(this.scene));
   }
 
   setupGui() {
     this.gui = new Pane({title: 'Menu', expanded: true});
 
-    this.gui.addBinding(this.game, 'timeRate', { min: .125, max: 8, label: 'Sim Speed' });
-    this.gui.addBinding(this.game, 'gravity', { min: .125, max: 8, label: 'Gravity ' });
-    this.gui.addBinding(this.game, 'frequency', { min: .125, max: 8, label: 'Src Freq' });
+    this.gui.addBinding(this.scene, 'timeRate', { min: .125, max: 8, label: 'Sim Speed' });
+    this.gui.addBinding(this.scene, 'gravity', { min: .125, max: 8, label: 'Gravity ' });
+    this.gui.addBinding(this.scene, 'frequency', { min: .125, max: 8, label: 'Src Freq' });
     
     const trace = this.gui.addFolder({title: 'Traces', expanded: false});
-    trace.addBinding(this.game.trace, 'draw');
-    trace.addBinding(this.game.trace, 'color', { picker: 'inline', expanded: false });
-    trace.addBinding(this.game.trace, 'width');
+    trace.addBinding(this.scene.trace, 'draw');
+    trace.addBinding(this.scene.trace, 'color', { picker: 'inline', expanded: false });
+    trace.addBinding(this.scene.trace, 'width');
     
     this.guiZeroState = this.gui.exportState();
     
@@ -79,14 +79,14 @@ export class Control {
     const clear = this.gui.addFolder({title: 'Clear', expanded: false});
 
     clear.addButton({title: 'Reset parameters'}).on('click', () => { this.gui.importState(this.guiZeroState); });
-    clear.addButton({title: 'Clear sources'}).on('click', () => { this.game.sources = []; this.saveState(); });
-    clear.addButton({title: 'Clear lines'}).on('click', () => { this.game.lines = []; this.saveState(); });
-    clear.addButton({title: 'Clear magnets'}).on('click', () => { this.game.magnets = []; this.saveState(); });
-    clear.addButton({title: 'Clear balls'}).on('click', () => { this.game.balls = []; this.saveState(); });
-    clear.addButton({title: 'Clear everything'}).on('click', () => { this.game.sources = []; this.game.lines = []; this.game.magnets = []; this.game.balls = []; this.saveState(); });
+    clear.addButton({title: 'Clear sources'}).on('click', () => { this.scene.sources = []; this.saveState(); });
+    clear.addButton({title: 'Clear lines'}).on('click', () => { this.scene.lines = []; this.saveState(); });
+    clear.addButton({title: 'Clear magnets'}).on('click', () => { this.scene.magnets = []; this.saveState(); });
+    clear.addButton({title: 'Clear balls'}).on('click', () => { this.scene.balls = []; this.saveState(); });
+    clear.addButton({title: 'Clear everything'}).on('click', () => { this.scene.sources = []; this.scene.lines = []; this.scene.magnets = []; this.scene.balls = []; this.saveState(); });
 
-    this.gui.addButton({title: 'Load'}).on('click', () => SceneBrowser.open(scene => this.game.setFromJSON(scene)));
-    this.gui.addButton({title: 'Save'}).on('click', () => LocalStorage.saveScene(JSON.stringify(this.game)));
+    this.gui.addButton({title: 'Load'}).on('click', () => SceneBrowser.open(scene => this.scene.setFromJSON(scene)));
+    this.gui.addButton({title: 'Save'}).on('click', () => LocalStorage.saveScene(JSON.stringify(this.scene)));
 
     this.muteButton = this.gui.addButton({title: ''}).on('click', () => { this.setAudioMuted(!this.muted); });
     this.setAudioMuted(this.muted);
@@ -135,69 +135,69 @@ export class Control {
     }
     
     if (e.key == 'o') {
-      this.game.sources.push(new Source({xy:this.mouse.xy}));
+      this.scene.sources.push(new Source({xy:this.mouse.xy}));
       this.saveState();
     }
     
     if (e.key == '-') {
-      this.game.magnets.push(new Magnet({xy:this.mouse.xy, force:-100000}));
+      this.scene.magnets.push(new Magnet({xy:this.mouse.xy, force:-100000}));
       this.saveState();
     }
     
     if (e.key == '+' || e.key == '=') {
-      this.game.magnets.push(new Magnet({xy:this.mouse.xy, force:+100000}));
+      this.scene.magnets.push(new Magnet({xy:this.mouse.xy, force:+100000}));
       this.saveState();
     }
 
     if (e.key == 'g') {
-      this.game.gridEnabled = !this.game.gridEnabled;
+      this.scene.gridEnabled = !this.scene.gridEnabled;
       this.saveState();
     }
     
     if (e.key == '[') {
-      if (!this.game.gridEnabled) return;
-      this.game.gridSize /= 2;
+      if (!this.scene.gridEnabled) return;
+      this.scene.gridSize /= 2;
       this.saveState();
     }
 
     if (e.key == ']') {
-      if (!this.game.gridEnabled) return;
-      this.game.gridSize *= 2;
+      if (!this.scene.gridEnabled) return;
+      this.scene.gridSize *= 2;
       this.saveState();
     }
 
-    if (e.key == 'ArrowLeft' && this.game.timeRate > .125) {
-      this.game.timeRate /= 2;
+    if (e.key == 'ArrowLeft' && this.scene.timeRate > .125) {
+      this.scene.timeRate /= 2;
       this.saveState();
     }
 
-    if (e.key == 'ArrowRight' && this.game.timeRate < 8) {
-      this.game.timeRate *= 2;
+    if (e.key == 'ArrowRight' && this.scene.timeRate < 8) {
+      this.scene.timeRate *= 2;
       this.saveState();
     }
 
-    if (e.key == 'ArrowDown' && this.game.gravity > .125) {
-      this.game.gravity /= 2;
+    if (e.key == 'ArrowDown' && this.scene.gravity > .125) {
+      this.scene.gravity /= 2;
       this.saveState();
     }
 
-    if (e.key == 'ArrowUp' && this.game.gravity < 8) {
-      this.game.gravity *= 2;
+    if (e.key == 'ArrowUp' && this.scene.gravity < 8) {
+      this.scene.gravity *= 2;
       this.saveState();
     }
 
-    if ('<,'.includes(e.key) && this.game.frequency > .125) {
-      this.game.frequency /= 2;
+    if ('<,'.includes(e.key) && this.scene.frequency > .125) {
+      this.scene.frequency /= 2;
       this.saveState();
     }
 
-    if ('>.'.includes(e.key) && this.game.frequency < 8) {
-      this.game.frequency *= 2;
+    if ('>.'.includes(e.key) && this.scene.frequency < 8) {
+      this.scene.frequency *= 2;
       this.saveState();
     }
 
     if (e.key == '?') { 
-      for (const pt of this.game.points()) 
+      for (const pt of this.scene.points()) 
         console.log(pt, pt.owner.constructor.name)
     };
   }
@@ -212,13 +212,13 @@ export class Control {
       else {
         const m = this.mouse;
         const line = new Line(m.x, m.y, m.x, m.y);
-        this.game.lines.push(line);
+        this.scene.lines.push(line);
         this.moving = line.p2;
       }
     }
     
     if (e.button == 2 && this.hovered) {
-      this.game.deleteElement(this.hovered.owner);
+      this.scene.deleteElement(this.hovered.owner);
       this.mouseMove(e);
       this.saveState();
     }
@@ -226,10 +226,10 @@ export class Control {
 
   mouseUp = (e: MouseEvent) => {
     if (e.button == 1 && !this.movedSinceMouseDown) {
-      this.screen.smartResize(...this.game.getBoundingBox());
+      this.screen.smartResize(...this.scene.getBoundingBox());
     }
 
-    filterArray(this.game.lines, line => distance(...line.xyxy) > 5);
+    filterArray(this.scene.lines, line => distance(...line.xyxy) > 5);
     if (this.moving) this.saveState();
     this.moving = null;
   }
@@ -238,16 +238,16 @@ export class Control {
     this.movedSinceMouseDown = true;
 
     const mouseBeforeSnap = this.screen.toData(e.clientX, e.clientY);
-    this.mouse = this.game.gridEnabled ? 
+    this.mouse = this.scene.gridEnabled ? 
       new Vec2(
-        snapToGrid(mouseBeforeSnap.x, this.game.gridSize), 
-        snapToGrid(mouseBeforeSnap.y, this.game.gridSize)
+        snapToGrid(mouseBeforeSnap.x, this.scene.gridSize), 
+        snapToGrid(mouseBeforeSnap.y, this.scene.gridSize)
       ) : mouseBeforeSnap;
     document.title = `${this.mouse.x|0} ${this.mouse.y|0}`;
 
     this.hovered = null;
     let minDistance = 20;
-    for (const p of this.game.points()) {
+    for (const p of this.scene.points()) {
       const dst = distance(...mouseBeforeSnap.xy, ...p.xy);
       if (minDistance > dst) {
         minDistance = dst;

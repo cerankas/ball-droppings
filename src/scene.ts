@@ -9,7 +9,7 @@ import { Trace } from "./trace";
 import { inBoundingBox, snapToGrid } from "./math";
 import { Screen } from "./screen";
 
-export class Game {
+export class Scene {
   screen: Screen;
   gravity: number;
   frequency: number;

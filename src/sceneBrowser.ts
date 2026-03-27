@@ -1,10 +1,10 @@
-import { Game } from "./game";
+import { Scene } from "./scene";
 import { LocalStorage } from "./localStorage";
 import { Screen } from "./screen";
 
 export class SceneBrowser {
-  static scenes: Game[] = [];
-  static activeScene: Game|null = null;
+  static scenes: Scene[] = [];
+  static activeScene: Scene|null = null;
   static onClick: (scene: string) => void;
 
   static get opened() { return this.container.open; }
@@ -20,23 +20,23 @@ export class SceneBrowser {
 
     const scenes = LocalStorage.getScenes();
 
-    for (const scene of scenes) {
+    for (const sceneData of scenes) {
       const div = container.appendChild(document.createElement('div'));
       const width = (document.body.clientWidth / 6) | 0;
       const height = (width / 2) | 0;
       div.style = `width: ${width}px; height: ${height}px; background-color: black;`;
       const name = div.appendChild(document.createElement('div'));
-      name.innerHTML = scene.name;
+      name.innerHTML = sceneData.name;
       name.style = 'position: absolute; margin: 2px; color: gray; font-family: arial; font-size: 10px;';
       const canvas = div.appendChild(document.createElement('canvas'));
       const screen = new Screen(canvas);
-      const game = new Game(screen);
-      game.setFromJSON(scene.json);
-      const box = game.getBoundingBox();
+      const scene = new Scene(screen);
+      scene.setFromJSON(sceneData.json);
+      const box = scene.getBoundingBox();
       screen.resizeToBox(...box);
-      game.draw();
-      canvas.onclick = () => { onClick(scene.json); this.container.close(); };
-      canvas.onmouseover = () => { this.activeScene = game; };
+      scene.draw();
+      canvas.onclick = () => { onClick(sceneData.json); this.container.close(); };
+      canvas.onmouseover = () => { this.activeScene = scene; };
       canvas.onmouseout = () => { this.activeScene = null; };
     }
   }

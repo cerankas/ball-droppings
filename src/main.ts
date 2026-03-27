@@ -1,5 +1,5 @@
 import { Screen } from "./screen";
-import { Game } from "./game";
+import { Scene } from "./scene";
 import { Control } from "./control";
 import { SceneBrowser } from "./sceneBrowser";
 import { Audio } from "./audio";
@@ -7,9 +7,9 @@ import { Audio } from "./audio";
 
 const screen = new Screen();
 
-const game = new Game(screen);
+const scene = new Scene(screen);
 
-const control = new Control(game, screen);
+const control = new Control(scene, screen);
 
 control.loadFromLocalStorage();
 
@@ -25,8 +25,8 @@ function animate(currentTime: number) {
   }
   else {
     if (!control.paused)
-      game.simulate(dt);
-    game.draw();
+      scene.simulate(dt);
+    scene.draw();
     control.draw();
   }
 
