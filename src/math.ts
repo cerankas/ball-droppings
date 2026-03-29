@@ -88,3 +88,34 @@ export function inBoundingBox(x:number, y:number, minx:number, miny:number, maxx
     y <= maxy
   );
 }
+
+
+
+const coarseSeries = [1, 2, 5, 10];
+const fineSeries = [1, 1.1, 1.2, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8, 9, 10];
+
+function up(value: number, series: number[]) {
+  value *= 1.00001;
+  let multiplier = 1;
+  let index = 0;
+  while (multiplier > value) multiplier /= 10;
+  while (multiplier * 10 <= value) multiplier *= 10;
+  while (multiplier * series[index] <= value) index++;
+  return parseFloat((multiplier * series[index]).toFixed(5)); 
+}
+
+function down(value: number, series: number[]) {
+  value *= .99999;
+  let multiplier = 1;
+  let index = series.length - 1;
+  while (multiplier >= value) multiplier /= 10;
+  while (multiplier * 10 < value) multiplier *= 10;
+  while (multiplier * series[index] >= value) index--;
+  return parseFloat((multiplier * series[index]).toFixed(5));
+}
+
+export function nextInSeries(value: number, delta: number, fine = false) {
+  return (delta > 0) ? 
+    (fine ? up(value, fineSeries) : up(value, coarseSeries)) : 
+    (fine ? down(value, fineSeries) : down(value, coarseSeries));
+}
