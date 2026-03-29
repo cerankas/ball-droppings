@@ -115,6 +115,8 @@ function down(value: number, series: number[]) {
 }
 
 export function nextInSeries(value: number, delta: number, fine = false) {
+  if (value == 0) return delta;
+
   return (delta > 0) ? 
     (fine ? up(value, fineSeries) : up(value, coarseSeries)) : 
     (fine ? down(value, fineSeries) : down(value, coarseSeries));

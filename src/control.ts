@@ -81,7 +81,7 @@ export class Control {
     Icons.speed.icon.addEventListener('mousedown', (e:MouseEvent) => { if (e.button == 2) this.setTimeRate(1); });
     
     Icons.gravity.icon.addEventListener('wheel', (e:WheelEvent) => this.setGravity(nextInSeries(this.scene.gravity, -e.deltaY, e.shiftKey)));
-    Icons.gravity.icon.addEventListener('mousedown', (e:MouseEvent) => { if (e.button == 2) this.setGravity(1); });
+    Icons.gravity.icon.addEventListener('mousedown', (e:MouseEvent) => { if (e.button == 2) { this.scene.gravity = 1; this.setGravity(1); } });
 
     Icons.open.icon.addEventListener('click', () => this.openSceneBrowser());
     Icons.save.icon.addEventListener('click', () => this.saveScene());
@@ -118,8 +118,9 @@ export class Control {
   }
   
   setGravity(value: number) {
-    if (value < .01) value = .01;
+    if (value < .01) value = 0;
     if (value > 100) value = 100;
+    if (this.scene.gravity == 0 && value > 0) value = .01;
     this.scene.gravity = value;
     Icons.gravity.value = value;
     this.saveState();
