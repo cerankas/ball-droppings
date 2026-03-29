@@ -33,7 +33,7 @@ export class Control {
     magnetMinus: Icons.magnetMinus,
     delete: Icons.delete,
   }
-  mode = '';
+  mode = this.modes.manipulate;
 
   constructor(scene: Scene, screen: Screen) {
     this.scene = scene;
@@ -94,13 +94,13 @@ export class Control {
     Icons.grid.icon.addEventListener('mousedown', (e:MouseEvent) => { if (e.button == 2) this.setGridSize(40); });
     Icons.grid.enabled = this.gridEnabled;
 
-    Icons.manipulate.icon.addEventListener('click', () => this.setMode('manipulate'));
-    Icons.move.icon.addEventListener('click', () => this.setMode('move'));
-    Icons.source.icon.addEventListener('click', () => this.setMode('source'));
-    Icons.line.icon.addEventListener('click', () => this.setMode('line'));
-    Icons.magnetPlus.icon.addEventListener('click', () => this.setMode('magnetPlus'));
-    Icons.magnetMinus.icon.addEventListener('click', () => this.setMode('magnetMinus'));
-    Icons.delete.icon.addEventListener('click', () => this.setMode('delete'));
+    Icons.manipulate.icon.addEventListener('click', () => this.setMode(this.modes.manipulate));
+    Icons.move.icon.addEventListener('click', () => this.setMode(this.modes.move));
+    Icons.source.icon.addEventListener('click', () => this.setMode(this.modes.source));
+    Icons.line.icon.addEventListener('click', () => this.setMode(this.modes.line));
+    Icons.magnetPlus.icon.addEventListener('click', () => this.setMode(this.modes.magnetPlus));
+    Icons.magnetMinus.icon.addEventListener('click', () => this.setMode(this.modes.magnetMinus));
+    Icons.delete.icon.addEventListener('click', () => this.setMode(this.modes.delete));
     Icons.manipulate.icon.click();
   }
 
@@ -139,10 +139,10 @@ export class Control {
     localStorage.setItem('gridSize', this.gridSize.toString());
   }
 
-  setMode(value: string) {
+  setMode(value: Icon) {
     this.mode = value;
     for (const key of Object.keys(this.modes)) {
-      this.modes[key].enabled = (key == this.mode);
+      this.modes[key].enabled = (this.modes[key] == this.mode);
     }
   }
 
@@ -192,19 +192,32 @@ export class Control {
       this.saveScene();
     }
     
-    if (e.key == 's') {
-      this.scene.sources.push(new Source({xy:this.mouse.xy}));
-      this.saveState();
+    if (e.key == 'Escape') {
+      this.setMode(this.modes.manipulate);
     }
     
+    if (e.key == 'm') {
+      this.setMode(this.modes.move);
+    }
+    
+    if (e.key == 's') {
+      this.setMode(this.modes.source);
+    }
+    
+    if (e.key == 'l') {
+      this.setMode(this.modes.line);
+    }
+
     if (e.key == '-') {
-      this.scene.magnets.push(new Magnet({xy:this.mouse.xy, force:-100000}));
-      this.saveState();
+      this.setMode(this.modes.magnetMinus);
     }
     
     if (e.key == '+' || e.key == '=') {
-      this.scene.magnets.push(new Magnet({xy:this.mouse.xy, force:+100000}));
-      this.saveState();
+      this.setMode(this.modes.magnetPlus);
+    }
+
+    if (e.key == 'd') {
+      this.setMode(this.modes.delete);
     }
 
     if (e.key == 'g') {
@@ -255,14 +268,42 @@ export class Control {
     this.movedSinceMouseDown = false;
 
     if (e.button == 0) {
-      if (this.hovered) {
+      if (this.mode == this.modes.manipulate) {
+        if (this.hovered) {
+          this.moving = this.hovered;
+        }
+        else {
+          this.startLine();
+        }
+      }
+
+      if (this.mode == this.modes.source) {
+        this.scene.sources.push(new Source({xy:this.mouse.xy}));
+        this.saveState();
+      }
+
+      if (this.mode == this.modes.line) {
+        this.startLine();
+      }
+
+      if (this.mode == this.modes.magnetMinus) {
+        this.scene.magnets.push(new Magnet({xy:this.mouse.xy, force:-100000}));
+        this.saveState();
+      }
+
+      if (this.mode == this.modes.magnetPlus) {
+        this.scene.magnets.push(new Magnet({xy:this.mouse.xy, force:+100000}));
+        this.saveState();
+      }
+
+      if (this.mode == this.modes.move && this.hovered) {
         this.moving = this.hovered;
       }
-      else {
-        const m = this.mouse;
-        const line = new Line(m.x, m.y, m.x, m.y);
-        this.scene.lines.push(line);
-        this.moving = line.p2;
+
+      if (this.mode == this.modes.delete && this.hovered) {
+        this.scene.deleteElement(this.hovered.owner);
+        this.mouseMove(e);
+        this.saveState();
       }
     }
     
@@ -295,12 +336,14 @@ export class Control {
     document.title = `${this.mouse.x|0} ${this.mouse.y|0}`;
 
     this.hovered = null;
-    let minDistance = 20;
-    for (const p of this.scene.points()) {
-      const dst = distance(...mouseBeforeSnap.xy, ...p.xy);
-      if (minDistance > dst) {
-        minDistance = dst;
-        this.hovered = p;
+    if (this.mode == this.modes.manipulate || this.mode == this.modes.move || this.mode == this.modes.delete) {
+      let minDistance = 20;
+      for (const p of this.scene.points()) {
+        const dst = distance(...mouseBeforeSnap.xy, ...p.xy);
+        if (minDistance > dst) {
+          minDistance = dst;
+          this.hovered = p;
+        }
       }
     }
 
@@ -325,6 +368,13 @@ export class Control {
     this.screen.dataX0 -= d2.x - d1.x;
     this.screen.dataY0 -= d2.y - d1.y;
     this.screen.updateTransform();
+  }
+
+  startLine() {
+    const m = this.mouse;
+    const line = new Line(m.x, m.y, m.x, m.y);
+    this.scene.lines.push(line);
+    this.moving = line.p2;
   }
 
   setSoundEnabled(state: boolean) {
