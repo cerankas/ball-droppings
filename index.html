@@ -5,10 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ball Droppings</title>
     <link rel="icon" href="data:image/png;base64,iVBORw0KGgo=">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+    <style>
+      .icon {font-size:32px; cursor:pointer; background-color:hsl(0 0 30 / .5); border-radius:5px; width:fit-content;}
+      .icon:hover {background-color: hsl(0 0 80 / .5);}
+      .icon[data-value]::before {content:attr(data-value); font-family: Arial, Helvetica, sans-serif; font-size: medium;}
+      body {margin:0; padding:0; height:100dvh; overflow:hidden; background-color:black; color:white; font-family:Arial,Helvetica,sans-serif; font-size:medium; touch-action:none; user-select:none;}
+    </style>
   </head>
-  <body style="margin: 0px; padding:0px; height: 100vh; overflow: hidden; background-color: black ;">
-    <canvas id="canvas" style="position: absolute; left: 0; top: 0;"></canvas>
+  <body>
+    <canvas id="canvas"></canvas>
     <dialog id="sceneBrowser" style="background-color:#222; border-radius: 1vmin;"></dialog>
+    <div id="toolbar" style="position:absolute; top:10px; right:10px; display: flex; flex-direction: column; gap:5px; align-items: end;" oncontextmenu="return false"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

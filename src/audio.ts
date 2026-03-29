@@ -1,7 +1,7 @@
 export class Audio {
   static ctx:AudioContext|null = null;
 
-  static enabled = false;
+  static enabled = true;
 
   static voices: {[id:symbol]:SynthSound} = {};
 
