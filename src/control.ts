@@ -90,7 +90,7 @@ export class Control {
     Icons.sound.enabled = this.soundEnabled;
 
     Icons.grid.icon.addEventListener('click', () => this.setGridEnabled(!this.gridEnabled));
-    Icons.grid.icon.addEventListener('wheel', (e:WheelEvent) => this.setGridSize(this.gridSize * (e.deltaY < 0 ? .5 : 2)));
+    Icons.grid.icon.addEventListener('wheel', (e:WheelEvent) => this.setGridSize(this.gridSize * (e.deltaY > 0 ? .5 : 2)));
     Icons.grid.icon.addEventListener('mousedown', (e:MouseEvent) => { if (e.button == 2) this.setGridSize(40); });
     Icons.grid.enabled = this.gridEnabled;
 
@@ -225,11 +225,11 @@ export class Control {
     }
     
     if (e.key == '[') {
-      this.setGridSize(this.gridSize * 2);
+      this.setGridSize(this.gridSize / 2);
     }
     
     if (e.key == ']') {
-      this.setGridSize(this.gridSize / 2);
+      this.setGridSize(this.gridSize * 2);
     }
 
     if (e.key == 'ArrowLeft') {

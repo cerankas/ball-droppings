@@ -10,11 +10,12 @@ function addSeparation() {
 
 export class Icon {
   icon: HTMLSpanElement;
-  constructor(id: string) {
+  constructor(id: string, hint: string) {
     this.icon = document.createElement('span');
     toolbar.appendChild(this.icon); 
     this.icon.innerText = id;
     this.icon.className = 'material-symbols-outlined icon';
+    this.icon.dataset.hint = hint;
   }
 
   set visible(state: boolean) {
@@ -32,23 +33,23 @@ export class Icon {
 
 
 export class Icons {
-  static play = new Icon('play_arrow');
-  static pause = new Icon('pause');
+  static play = new Icon('play_arrow', 'Play [Space]');
+  static pause = new Icon('pause', 'Pause [Space]');
 
   static speed_gravity = addSeparation();
   
-  static speed = new Icon('acute');
-  static gravity = new Icon('fitness_center');
+  static speed = new Icon('acute', 'Simulation speed, adjust: scroll or left/right arrow, fine-tune: Shift, reset: right-click');
+  static gravity = new Icon('fitness_center', 'Gravity, adjust: scroll or up/down arrow, fine-tune: Shift, reset: right-click');
   
   static _open_close = addSeparation();
 
-  static open = new Icon('folder_open');
-  static save = new Icon('save');
+  static open = new Icon('folder_open', 'Open scene [O]');
+  static save = new Icon('save', 'Save scene');
 
   static _sound = addSeparation();
   
-  static sound = new Icon('volume_up');
-  static grid = new Icon('apps');
+  static sound = new Icon('volume_up', 'Sound on/off');
+  static grid = new Icon('apps', 'Grid on/off [G], adjust: scroll');
 
   // static restart = new Icon('undo');
   // static fullscreen = new Icon('fullscreen');
@@ -56,15 +57,15 @@ export class Icons {
 
   static _mode = addSeparation();
 
-  static manipulate = new Icon('arrow_selector_tool');
-  static move = new Icon('drag_pan');
-  static source = new Icon('circle_circle');
-  static line = new Icon('diagonal_line');
+  static manipulate = new Icon('arrow_selector_tool', 'Move / line [Esc]');
+  static move = new Icon('drag_pan', 'Move [M]');
+  static source = new Icon('circle_circle', 'Source [S]');
+  static line = new Icon('diagonal_line', 'Line [L]');
   // static polyline = new Icon('polyline');
   // static curve = new Icon('gesture');
-  static magnetPlus = new Icon('add_circle');
-  static magnetMinus = new Icon('do_not_disturb_on');
-  static delete = new Icon('delete');
+  static magnetPlus = new Icon('add_circle', 'Attracting magnet [+]');
+  static magnetMinus = new Icon('do_not_disturb_on', 'Repelling magnet [-]');
+  static delete = new Icon('delete', 'Delete [D]');
 
   static {
     this.pause.visible = false;

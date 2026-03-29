@@ -9,14 +9,15 @@
     <style>
       .icon {font-size:32px; cursor:pointer; background-color:hsl(0 0 30 / .5); border-radius:5px; width:fit-content;}
       .icon:hover {background-color: hsl(0 0 80 / .5);}
-      .icon[data-value]::before {content:attr(data-value); font-family: Arial, Helvetica, sans-serif; font-size: medium;}
+      .icon[data-value]::after {content:attr(data-value); position: fixed; align-self:end; font-family: Arial, Helvetica, sans-serif; font-size: small;}
+      .icon[data-hint]:hover::before {content:attr(data-hint); position:fixed; align-self: center; margin-left: 60px; background-color: hsl(0 0 0 / .5); color: white; font-family: Arial, Helvetica, sans-serif; font-size: medium;}
       body {margin:0; padding:0; height:100dvh; overflow:hidden; background-color:black; color:white; font-family:Arial,Helvetica,sans-serif; font-size:medium; touch-action:none; user-select:none;}
     </style>
   </head>
   <body>
     <canvas id="canvas"></canvas>
     <dialog id="sceneBrowser" style="background-color:#222; border-radius: 1vmin;"></dialog>
-    <div id="toolbar" style="position:absolute; top:10px; right:10px; display: flex; flex-direction: column; gap:5px; align-items: end;" oncontextmenu="return false"></div>
+    <div id="toolbar" style="position:absolute; top:10px; left:10px; display: flex; flex-direction: column; gap:5px;" oncontextmenu="return false"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
