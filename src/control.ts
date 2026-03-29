@@ -16,7 +16,9 @@ export class Control {
   scene: Scene;
   screen: Screen;
   paused: boolean;
-  muted: boolean;
+  soundEnabled: boolean;
+  gridEnabled: boolean;
+  gridSize: number;
   sourcesPaused: boolean;
   moving: Point|null;
   hovered: Point|null;
@@ -39,7 +41,11 @@ export class Control {
 
     this.paused = true;
 
-    this.muted = false;
+    this.soundEnabled = (localStorage.getItem('soundEnabled') ?? 'true') == 'true';
+    this.updateAudioState();
+
+    this.gridEnabled = (localStorage.getItem('gridEnabled') ?? 'false') == 'true';
+    this.gridSize = parseFloat(localStorage.getItem('gridSize') ?? '50');
 
     this.sourcesPaused = false;
 
@@ -80,12 +86,13 @@ export class Control {
     Icons.open.icon.addEventListener('click', () => this.openSceneBrowser());
     Icons.save.icon.addEventListener('click', () => this.saveScene());
 
-    Icons.sound.icon.addEventListener('click', () => this.setAudioMuted(!this.muted));
-    Icons.sound.enabled = !this.muted;
+    Icons.sound.icon.addEventListener('click', () => this.setSoundEnabled(!this.soundEnabled));
+    Icons.sound.enabled = this.soundEnabled;
 
-    Icons.grid.icon.addEventListener('click', () => this.setGridEnabled(!this.scene.gridEnabled));
-    Icons.grid.icon.addEventListener('wheel', (e:WheelEvent) => this.setGridSize(this.scene.gridSize * (e.deltaY < 0 ? .5 : 2)));
+    Icons.grid.icon.addEventListener('click', () => this.setGridEnabled(!this.gridEnabled));
+    Icons.grid.icon.addEventListener('wheel', (e:WheelEvent) => this.setGridSize(this.gridSize * (e.deltaY < 0 ? .5 : 2)));
     Icons.grid.icon.addEventListener('mousedown', (e:MouseEvent) => { if (e.button == 2) this.setGridSize(40); });
+    Icons.grid.enabled = this.gridEnabled;
 
     Icons.manipulate.icon.addEventListener('click', () => this.setMode('manipulate'));
     Icons.move.icon.addEventListener('click', () => this.setMode('move'));
@@ -100,7 +107,6 @@ export class Control {
   refreshToolbar() {
     Icons.speed.value = this.scene.timeRate;
     Icons.gravity.value = this.scene.gravity;
-    Icons.grid.enabled = this.scene.gridEnabled;
   }
 
   setTimeRate(value: number) {
@@ -120,16 +126,16 @@ export class Control {
   }
   
   setGridEnabled(state: boolean) {
-    this.scene.gridEnabled = state;
+    this.gridEnabled = state;
     Icons.grid.enabled = state;
-    this.saveState();
+    localStorage.setItem('gridEnabled', this.gridEnabled.toString());
   }
   
   setGridSize(value: number) {
-    if (!this.scene.gridEnabled) return;
+    if (!this.gridEnabled) return;
     if (value < 5 || value > 320) return;
-    this.scene.gridSize = value;
-    this.saveState();
+    this.gridSize = value;
+    localStorage.setItem('gridSize', this.gridSize.toString());
   }
 
   setMode(value: string) {
@@ -185,10 +191,6 @@ export class Control {
       this.saveScene();
     }
     
-    if (e.key == 'm' ) {
-      this.setAudioMuted(!this.muted);
-    }
-    
     if (e.key == 's') {
       this.scene.sources.push(new Source({xy:this.mouse.xy}));
       this.saveState();
@@ -205,15 +207,15 @@ export class Control {
     }
 
     if (e.key == 'g') {
-      this.setGridEnabled(!this.scene.gridEnabled);
+      this.setGridEnabled(!this.gridEnabled);
     }
     
     if (e.key == '[') {
-      this.setGridSize(this.scene.gridSize * 2);
+      this.setGridSize(this.gridSize * 2);
     }
     
     if (e.key == ']') {
-      this.setGridSize(this.scene.gridSize / 2);
+      this.setGridSize(this.gridSize / 2);
     }
 
     if (e.key == 'ArrowLeft') {
@@ -284,10 +286,10 @@ export class Control {
     this.movedSinceMouseDown = true;
 
     const mouseBeforeSnap = this.screen.toData(e.clientX, e.clientY);
-    this.mouse = this.scene.gridEnabled ? 
+    this.mouse = this.gridEnabled ? 
       new Vec2(
-        snapToGrid(mouseBeforeSnap.x, this.scene.gridSize), 
-        snapToGrid(mouseBeforeSnap.y, this.scene.gridSize)
+        snapToGrid(mouseBeforeSnap.x, this.gridSize), 
+        snapToGrid(mouseBeforeSnap.y, this.gridSize)
       ) : mouseBeforeSnap;
     document.title = `${this.mouse.x|0} ${this.mouse.y|0}`;
 
@@ -324,9 +326,10 @@ export class Control {
     this.screen.updateTransform();
   }
 
-  setAudioMuted(muted: boolean) {
-    this.muted = muted;
-    Icons.sound.enabled = !muted;
+  setSoundEnabled(state: boolean) {
+    this.soundEnabled = state;
+    Icons.sound.enabled = state;
+    localStorage.setItem('soundEnabled', this.soundEnabled.toString());
     this.updateAudioState();
   }
 
@@ -342,7 +345,7 @@ export class Control {
   }
 
   updateAudioState() {
-    Audio.setEnabled(!this.muted && !document.hidden);
+    Audio.setEnabled(this.soundEnabled && !document.hidden);
   }
 
   saveState = () => {
@@ -350,6 +353,7 @@ export class Control {
   }
 
   draw() {
+    if (this.gridEnabled) this.drawGrid();
     const ctx = this.screen.ctx;
     if (!ctx) return;
     if (this.hovered) {
@@ -358,6 +362,19 @@ export class Control {
       ctx.beginPath();
       ctx.arc(this.hovered.x, this.hovered.y, 4, 0, 2*Math.PI);
       ctx.fill();      
+    }
+  }
+  
+  drawGrid() {
+    const [minx, miny, maxx, maxy] = this.screen.getBoundingBox();
+    const size = this.gridSize;
+    const ctx = this.screen.ctx;
+    if (!ctx) return;
+    ctx.fillStyle = 'grey';
+    for (let x = snapToGrid(minx, size); x <= maxx; x += size) {
+      for (let y = snapToGrid(miny, size); y <= maxy; y += size) {
+        ctx.fillRect(x - .5, y - .5, 1, 1);
+      }
     }
   }
 }

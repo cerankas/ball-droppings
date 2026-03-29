@@ -6,7 +6,7 @@ import { Line } from "./line";
 import { Magnet } from "./magnet";
 import { Physics } from "./physics";
 import { Trace } from "./trace";
-import { inBoundingBox, snapToGrid } from "./math";
+import { inBoundingBox } from "./math";
 import { Screen } from "./screen";
 
 export class Scene {
@@ -19,8 +19,6 @@ export class Scene {
   sources: Source[];
   lines: Line[];
   magnets: Magnet[];
-  gridEnabled: boolean;
-  gridSize: number;
 
   constructor(screen: Screen) {
     this.screen = screen;
@@ -35,9 +33,6 @@ export class Scene {
     this.sources = [];
     this.lines = [];
     this.magnets = [];
-
-    this.gridEnabled = false;
-    this.gridSize = 50;
   }
 
   setFromJSON(str: string | null) {
@@ -53,9 +48,6 @@ export class Scene {
     this.magnets = parsed.magnets?.map(Magnet.fromJSON) ?? [];
     this.trace.setFromJSON(parsed.trace);
     this.balls = [];
-
-    this.gridEnabled = parsed?.gridEnabled ?? false;
-    this.gridSize = parsed?.gridSize ?? 50;
   }
 
   toJSON() {
@@ -67,8 +59,6 @@ export class Scene {
       lines: this.lines,
       magnets: this.magnets,
       trace: this.trace,
-      gridEnabled: this.gridEnabled,
-      gridSize: this.gridSize,
     };
   }
 
@@ -138,7 +128,6 @@ export class Scene {
     if (!ctx) return;
     this.screen.clear();
     this.drawTraces();
-    if (this.gridEnabled) this.drawGrid();
     for (const source of this.sources) source.draw(ctx);
     for (const magnet of this.magnets) magnet.draw(ctx);
     for (const line of this.lines) line.draw(ctx);
@@ -152,19 +141,6 @@ export class Scene {
     ctx.strokeStyle = this.trace.color;
     ctx.lineWidth = this.trace.width;
     for (const ball of this.balls) ball.drawTrace(ctx);
-  }
-
-  drawGrid() {
-    const [minx, miny, maxx, maxy] = this.screen.getBoundingBox();
-    const size = this.gridSize;
-    const ctx = this.screen.ctx;
-    if (!ctx) return;
-    ctx.fillStyle = 'grey';
-    for (let x = snapToGrid(minx, size); x <= maxx; x += size) {
-      for (let y = snapToGrid(miny, size); y <= maxy; y += size) {
-        ctx.fillRect(x - .5, y - .5, 1, 1);
-      }
-    }
   }
 
   simulate(dt: number) {
