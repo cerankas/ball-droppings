@@ -31,7 +31,7 @@ export class SceneBrowser {
       const canvas = div.appendChild(document.createElement('canvas'));
       const screen = new Screen(canvas);
       const scene = new Scene(screen);
-      scene.setFromJSON(sceneData.json);
+      scene.setFromString(sceneData.json);
       const box = scene.getBoundingBox();
       screen.resizeToBox(...box);
       scene.draw();

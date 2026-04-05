@@ -11,6 +11,7 @@ import { Scene } from "./scene";
 import { Screen } from "./screen";
 import { Point } from "./point";
 import { Icon, Icons } from "./icons";
+import { History } from "./history";
 
 export class Control {
   scene: Scene;
@@ -33,6 +34,7 @@ export class Control {
     delete: Icons.delete,
   }
   mode = this.modes.manipulate;
+  history = new History((data: ReturnType<Scene['objectsToString']>) => this.scene.setObjectsFromString(data));
 
   constructor(scene: Scene, screen: Screen) {
     this.scene = scene;
@@ -52,6 +54,8 @@ export class Control {
 
     this.setupToolbar();
     this.setupEvents();
+
+    this.setSceneFromString(localStorage.getItem('state') || '');
   }
 
   setupToolbar() {
@@ -75,6 +79,9 @@ export class Control {
     Icons.grid.icon.addEventListener('wheel', (e:WheelEvent) => this.setGridSize(this.gridSize * (e.deltaY > 0 ? .5 : 2)));
     Icons.grid.icon.addEventListener('mousedown', (e:MouseEvent) => { if (e.button == 2) this.setGridSize(40); });
     Icons.grid.enabled = this.gridEnabled;
+
+    Icons.undo.icon.addEventListener('click', () => this.history.back());
+    Icons.redo.icon.addEventListener('click', () => this.history.forward());
 
     Icons.manipulate.icon.addEventListener('click', () => this.setMode(this.modes.manipulate));
     Icons.move.icon.addEventListener('click', () => this.setMode(this.modes.move));
@@ -108,6 +115,10 @@ export class Control {
     }
     
     if (e.key == 'o') this.openSceneBrowser();
+
+    if (e.key == 'z') this.history.back();
+
+    if (e.key == 'y') this.history.forward();
 
     if (e.key == 'Escape') this.setMode(this.modes.manipulate);
     
@@ -158,6 +169,7 @@ export class Control {
 
       if (this.mode == this.modes.source) {
         this.scene.sources.push(new Source({xy:this.mouse.xy}));
+        this.storeHistory();
       }
 
       if (this.mode == this.modes.line) {
@@ -166,10 +178,12 @@ export class Control {
 
       if (this.mode == this.modes.magnetMinus) {
         this.scene.magnets.push(new Magnet({xy:this.mouse.xy, force:-100000}));
+        this.storeHistory();
       }
 
       if (this.mode == this.modes.magnetPlus) {
         this.scene.magnets.push(new Magnet({xy:this.mouse.xy, force:+100000}));
+        this.storeHistory();
       }
 
       if (this.mode == this.modes.move && this.hovered) {
@@ -179,12 +193,14 @@ export class Control {
       if (this.mode == this.modes.delete && this.hovered) {
         this.scene.deleteElement(this.hovered.owner);
         this.mouseMove(e);
+        this.storeHistory();
       }
     }
     
     if (e.button == 2 && this.hovered) {
       this.scene.deleteElement(this.hovered.owner);
       this.mouseMove(e);
+      this.storeHistory();
     }
   }
 
@@ -195,6 +211,7 @@ export class Control {
 
     filterArray(this.scene.lines, line => distance(...line.xyxy) > 5);
     this.moving = null;
+    this.storeHistory();
   }
 
   mouseMove = (e:MouseEvent) => {
@@ -257,8 +274,8 @@ export class Control {
     Audio.setEnabled(this.soundEnabled && !document.hidden);
   }
 
-  loadFromLocalStorage() {
-    this.scene.setFromJSON(localStorage.getItem('state'));
+  setSceneFromString(str: string) {
+    this.scene.setFromString(str);
     this.refreshToolbar();
 
     if (!this.scene.sources.length)
@@ -266,6 +283,12 @@ export class Control {
     
     const box = this.scene.getBoundingBox();
     this.screen.resizeToBox(...box);
+
+    this.storeHistory();
+  }
+  
+  storeHistory() {
+    this.history.store(this.scene.objectsToString());
   }
   
   refreshToolbar() {
@@ -307,7 +330,7 @@ export class Control {
   }
 
   openSceneBrowser() {
-    SceneBrowser.open(scene => { this.scene.setFromJSON(scene); this.refreshToolbar(); });
+    SceneBrowser.open(scene => this.setSceneFromString(scene));
   }
 
   saveScene() {

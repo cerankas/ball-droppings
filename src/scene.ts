@@ -33,9 +33,8 @@ export class Scene {
     this.magnets = [];
   }
 
-  setFromJSON(str: string | null) {
-    if (!str) return;
-    const parsed = JSON.parse(str);
+  setFromString(str: string) {
+    const parsed = str ? JSON.parse(str) : {};
 
     this.speed = parsed.speed ?? 1;
     this.gravity = parsed.gravity ?? 1;
@@ -56,6 +55,21 @@ export class Scene {
       magnets: this.magnets,
       trace: this.trace,
     };
+  }
+
+  setObjectsFromString(data: string) {
+    const parsed = JSON.parse(data);
+    this.sources = parsed.sources.map(Source.fromJSON);
+    this.lines = parsed.lines.map(Line.fromJSON);
+    this.magnets = parsed.magnets.map(Magnet.fromJSON);
+  }
+
+  objectsToString() {
+    return JSON.stringify({
+      sources: this.sources,
+      lines: this.lines,
+      magnets: this.magnets,
+    });
   }
 
   *points() {

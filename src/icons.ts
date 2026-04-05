@@ -55,6 +55,11 @@ export class Icons {
   // static fullscreen = new Icon('fullscreen');
   // static windowed = new Icon('fullscreen_exit');
 
+  static _undo_redo = addSeparation();
+
+  static undo = new Icon('undo', 'Undo [Z]');
+  static redo = new Icon('redo', 'Redo [Y]');
+
   static _mode = addSeparation();
 
   static manipulate = new Icon('arrow_selector_tool', 'Move / line [Esc]');

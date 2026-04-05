@@ -11,8 +11,6 @@ const scene = new Scene(screen);
 
 const control = new Control(scene, screen);
 
-control.loadFromLocalStorage();
-
 let lastTime = 0;
 
 function animate(currentTime: number) {
