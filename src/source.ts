@@ -24,7 +24,8 @@ export class Source {
 
   get xy() { return this.p.xy; }
 
-  update(dt:number, period:number, spawn:(x:number, y:number, t:number)=>void) {
+  update(dt:number, spawn:(x:number, y:number, t:number)=>void) {
+    const period = 1 / this.frequency;
     this.t -= dt;
     while (this.t > 2 * period) this.t -= period;
     if (this.t <= 0) {

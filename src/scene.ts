@@ -12,8 +12,7 @@ import { Screen } from "./screen";
 export class Scene {
   screen: Screen;
   gravity: number;
-  frequency: number;
-  timeRate: number;
+  speed: number;
   trace: Trace;
   balls: Ball[];
   sources: Source[];
@@ -24,8 +23,7 @@ export class Scene {
     this.screen = screen;
 
     this.gravity = 1;
-    this.frequency = 1;
-    this.timeRate = 1;
+    this.speed = 1;
 
     this.trace = new Trace();
 
@@ -39,9 +37,8 @@ export class Scene {
     if (!str) return;
     const parsed = JSON.parse(str);
 
-    this.frequency = parsed.frequency;
-    this.timeRate = parsed.timeRate;
-    this.gravity = parsed.gravity;
+    this.speed = parsed.speed ?? 1;
+    this.gravity = parsed.gravity ?? 1;
 
     this.sources = parsed.sources?.map(Source.fromJSON) ?? [];
     this.lines = parsed.lines?.map(Line.fromJSON) ?? [];
@@ -52,8 +49,7 @@ export class Scene {
 
   toJSON() {
     return {
-      frequency: this.frequency, 
-      timeRate: this.timeRate, 
+      speed: this.speed, 
       gravity: this.gravity,
       sources: this.sources, 
       lines: this.lines,
@@ -93,8 +89,7 @@ export class Scene {
 
   updateSources(dt: number) { 
     for (const source of this.sources) source.update(
-      dt * this.timeRate,
-      1 / this.frequency, 
+      dt * this.speed,
       (x, y, t) => { this.balls.push(new Ball(x, y, t)); }
     );
   }
@@ -103,7 +98,7 @@ export class Scene {
     const boundingBox = this.screen.getBoundingBox();
     const physics = new Physics(this.gravity, this.lines, this.magnets);
     for (const ball of this.balls) ball.move(
-      dt * this.timeRate, 
+      dt * this.speed, 
       physics, 
       inBoundingBox(...ball.p.xy, ...boundingBox) ? speed => Audio.playHit(speed) : () => {}
     );

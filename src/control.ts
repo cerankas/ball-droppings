@@ -59,8 +59,8 @@ export class Control {
     Icons.pause.icon.addEventListener('click', () => this.setPaused(true));
     this.setPaused(this.paused);
 
-    Icons.speed.icon.addEventListener('wheel', (e:WheelEvent) => this.setTimeRate(nextInSeries(this.scene.timeRate, -e.deltaY, e.shiftKey)));
-    Icons.speed.icon.addEventListener('mousedown', (e:MouseEvent) => { if (e.button == 2) this.setTimeRate(1); });
+    Icons.speed.icon.addEventListener('wheel', (e:WheelEvent) => this.setSpeed(nextInSeries(this.scene.speed, -e.deltaY, e.shiftKey)));
+    Icons.speed.icon.addEventListener('mousedown', (e:MouseEvent) => { if (e.button == 2) this.setSpeed(1); });
     
     Icons.gravity.icon.addEventListener('wheel', (e:WheelEvent) => this.setGravity(nextInSeries(this.scene.gravity, -e.deltaY, e.shiftKey)));
     Icons.gravity.icon.addEventListener('mousedown', (e:MouseEvent) => { if (e.button == 2) { this.scene.gravity = 1; this.setGravity(1); } });
@@ -129,17 +129,13 @@ export class Control {
     
     if (e.key == ']') this.setGridSize(this.gridSize * 2);
 
-    if (e.key == 'ArrowLeft') this.setTimeRate(nextInSeries(this.scene.timeRate, -1, e.shiftKey));
+    if (e.key == 'ArrowLeft') this.setSpeed(nextInSeries(this.scene.speed, -1, e.shiftKey));
     
-    if (e.key == 'ArrowRight') this.setTimeRate(nextInSeries(this.scene.timeRate, 1, e.shiftKey));
+    if (e.key == 'ArrowRight') this.setSpeed(nextInSeries(this.scene.speed, 1, e.shiftKey));
     
     if (e.key == 'ArrowDown') this.setGravity(nextInSeries(this.scene.gravity, -1, e.shiftKey));
     
     if (e.key == 'ArrowUp') this.setGravity(nextInSeries(this.scene.gravity, 1, e.shiftKey));
-
-    if ('<,'.includes(e.key) && this.scene.frequency > .125) this.scene.frequency /= 2;
-
-    if ('>.'.includes(e.key) && this.scene.frequency < 8) this.scene.frequency *= 2;
 
     if (e.key == '?') { 
       for (const pt of this.scene.points()) 
@@ -273,14 +269,14 @@ export class Control {
   }
   
   refreshToolbar() {
-    Icons.speed.value = this.scene.timeRate;
+    Icons.speed.value = this.scene.speed;
     Icons.gravity.value = this.scene.gravity;
   }
 
-  setTimeRate(value: number) {
+  setSpeed(value: number) {
     if (value < .01) value = .01;
     if (value > 100) value = 100;
-    this.scene.timeRate = value;
+    this.scene.speed = value;
     Icons.speed.value = value;
   }
   
