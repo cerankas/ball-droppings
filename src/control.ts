@@ -19,7 +19,6 @@ export class Control {
   soundEnabled: boolean;
   gridEnabled: boolean;
   gridSize: number;
-  sourcesPaused: boolean;
   moving: Point|null;
   hovered: Point|null;
   mouse: Vec2;
@@ -47,29 +46,12 @@ export class Control {
     this.gridEnabled = (localStorage.getItem('gridEnabled') ?? 'false') == 'true';
     this.gridSize = parseFloat(localStorage.getItem('gridSize') ?? '50');
 
-    this.sourcesPaused = false;
-
     this.moving = null;
     this.hovered = null;
     this.mouse = new Vec2(0,0);
 
     this.setupToolbar();
     this.setupEvents();
-  }
-
-  loadFromLocalStorage(id='state') {
-    this.scene.setFromJSON(localStorage.getItem(id));
-    this.refreshToolbar();
-
-    if (!this.scene.sources.length)
-      this.scene.sources.push(new Source({xy:[0, 950]}));
-    
-    const box = this.scene.getBoundingBox();
-    this.screen.resizeToBox(...box);
-  }
-  
-  saveToLocalStorage(id='state') {
-    localStorage.setItem(id, JSON.stringify(this.scene));
   }
 
   setupToolbar() {
@@ -104,60 +86,10 @@ export class Control {
     Icons.manipulate.icon.click();
   }
 
-  refreshToolbar() {
-    Icons.speed.value = this.scene.timeRate;
-    Icons.gravity.value = this.scene.gravity;
-  }
-
-  setTimeRate(value: number) {
-    if (value < .01) value = .01;
-    if (value > 100) value = 100;
-    this.scene.timeRate = value;
-    Icons.speed.value = value;
-    this.saveState();
-  }
-  
-  setGravity(value: number) {
-    if (value < .01) value = 0;
-    if (value > 100) value = 100;
-    if (this.scene.gravity == 0 && value > 0) value = .01;
-    this.scene.gravity = value;
-    Icons.gravity.value = value;
-    this.saveState();
-  }
-  
-  setGridEnabled(state: boolean) {
-    this.gridEnabled = state;
-    Icons.grid.enabled = state;
-    localStorage.setItem('gridEnabled', this.gridEnabled.toString());
-  }
-  
-  setGridSize(value: number) {
-    if (!this.gridEnabled) return;
-    if (value < 5 || value > 320) return;
-    this.gridSize = value;
-    localStorage.setItem('gridSize', this.gridSize.toString());
-  }
-
-  setMode(value: Icon) {
-    this.mode = value;
-    for (const key of Object.keys(this.modes)) {
-      this.modes[key].enabled = (this.modes[key] == this.mode);
-    }
-  }
-
-  openSceneBrowser() {
-    SceneBrowser.open(scene => { this.scene.setFromJSON(scene); this.refreshToolbar(); });
-  }
-
-  saveScene() {
-    LocalStorage.saveScene(JSON.stringify(this.scene));
-  }
-
   setupEvents() {
-    window.addEventListener('resize', this.resize);
+    window.addEventListener('resize', () => this.screen.handleWindowResize());
+    document.addEventListener("visibilitychange", () => this.visibilityChange());
     document.addEventListener('keydown', this.keyDown, true);
-    document.addEventListener("visibilitychange", this.updateAudioState.bind(this));
     
     this.screen.canvas.addEventListener('mousedown', this.mouseDown);
     this.screen.canvas.addEventListener('mouseup', this.mouseUp);
@@ -165,10 +97,6 @@ export class Control {
     this.screen.canvas.addEventListener('wheel', this.mouseWheel);
     
     this.screen.canvas.addEventListener('contextmenu', e => e.preventDefault());
-  }
-
-  resize = () => {
-    this.screen.handleWindowResize();
   }
 
   keyDown = (e: KeyboardEvent) => {
@@ -179,84 +107,39 @@ export class Control {
       e.preventDefault();
     }
     
-    if (e.key == 'Enter' ) {
-      this.setSourcesPaused(!this.sourcesPaused);
-      e.preventDefault();
-    }
+    if (e.key == 'o') this.openSceneBrowser();
 
-    if (e.key == 'o') {
-      this.openSceneBrowser();
-    }
+    if (e.key == 'Escape') this.setMode(this.modes.manipulate);
+    
+    if (e.key == 'm') this.setMode(this.modes.move);
+    
+    if (e.key == 's') this.setMode(this.modes.source);
+    
+    if (e.key == 'l') this.setMode(this.modes.line);
 
-    if (e.key == 'v') {
-      this.saveScene();
-    }
+    if (e.key == '-') this.setMode(this.modes.magnetMinus);
     
-    if (e.key == 'Escape') {
-      this.setMode(this.modes.manipulate);
-    }
-    
-    if (e.key == 'm') {
-      this.setMode(this.modes.move);
-    }
-    
-    if (e.key == 's') {
-      this.setMode(this.modes.source);
-    }
-    
-    if (e.key == 'l') {
-      this.setMode(this.modes.line);
-    }
+    if (e.key == '+' || e.key == '=') this.setMode(this.modes.magnetPlus);
 
-    if (e.key == '-') {
-      this.setMode(this.modes.magnetMinus);
-    }
-    
-    if (e.key == '+' || e.key == '=') {
-      this.setMode(this.modes.magnetPlus);
-    }
+    if (e.key == 'd') this.setMode(this.modes.delete);
 
-    if (e.key == 'd') {
-      this.setMode(this.modes.delete);
-    }
+    if (e.key == 'g') this.setGridEnabled(!this.gridEnabled);
+    
+    if (e.key == '[') this.setGridSize(this.gridSize / 2);
+    
+    if (e.key == ']') this.setGridSize(this.gridSize * 2);
 
-    if (e.key == 'g') {
-      this.setGridEnabled(!this.gridEnabled);
-    }
+    if (e.key == 'ArrowLeft') this.setTimeRate(nextInSeries(this.scene.timeRate, -1, e.shiftKey));
     
-    if (e.key == '[') {
-      this.setGridSize(this.gridSize / 2);
-    }
+    if (e.key == 'ArrowRight') this.setTimeRate(nextInSeries(this.scene.timeRate, 1, e.shiftKey));
     
-    if (e.key == ']') {
-      this.setGridSize(this.gridSize * 2);
-    }
+    if (e.key == 'ArrowDown') this.setGravity(nextInSeries(this.scene.gravity, -1, e.shiftKey));
+    
+    if (e.key == 'ArrowUp') this.setGravity(nextInSeries(this.scene.gravity, 1, e.shiftKey));
 
-    if (e.key == 'ArrowLeft') {
-      this.setTimeRate(nextInSeries(this.scene.timeRate, -1, e.shiftKey))
-    }
-    
-    if (e.key == 'ArrowRight') {
-      this.setTimeRate(nextInSeries(this.scene.timeRate, 1, e.shiftKey))
-    }
-    
-    if (e.key == 'ArrowDown') {
-      this.setGravity(nextInSeries(this.scene.gravity, -1, e.shiftKey))
-    }
-    
-    if (e.key == 'ArrowUp') {
-      this.setGravity(nextInSeries(this.scene.gravity, 1, e.shiftKey))
-    }
+    if ('<,'.includes(e.key) && this.scene.frequency > .125) this.scene.frequency /= 2;
 
-    if ('<,'.includes(e.key) && this.scene.frequency > .125) {
-      this.scene.frequency /= 2;
-      this.saveState();
-    }
-
-    if ('>.'.includes(e.key) && this.scene.frequency < 8) {
-      this.scene.frequency *= 2;
-      this.saveState();
-    }
+    if ('>.'.includes(e.key) && this.scene.frequency < 8) this.scene.frequency *= 2;
 
     if (e.key == '?') { 
       for (const pt of this.scene.points()) 
@@ -279,7 +162,6 @@ export class Control {
 
       if (this.mode == this.modes.source) {
         this.scene.sources.push(new Source({xy:this.mouse.xy}));
-        this.saveState();
       }
 
       if (this.mode == this.modes.line) {
@@ -288,12 +170,10 @@ export class Control {
 
       if (this.mode == this.modes.magnetMinus) {
         this.scene.magnets.push(new Magnet({xy:this.mouse.xy, force:-100000}));
-        this.saveState();
       }
 
       if (this.mode == this.modes.magnetPlus) {
         this.scene.magnets.push(new Magnet({xy:this.mouse.xy, force:+100000}));
-        this.saveState();
       }
 
       if (this.mode == this.modes.move && this.hovered) {
@@ -303,14 +183,12 @@ export class Control {
       if (this.mode == this.modes.delete && this.hovered) {
         this.scene.deleteElement(this.hovered.owner);
         this.mouseMove(e);
-        this.saveState();
       }
     }
     
     if (e.button == 2 && this.hovered) {
       this.scene.deleteElement(this.hovered.owner);
       this.mouseMove(e);
-      this.saveState();
     }
   }
 
@@ -320,7 +198,6 @@ export class Control {
     }
 
     filterArray(this.scene.lines, line => distance(...line.xyxy) > 5);
-    if (this.moving) this.saveState();
     this.moving = null;
   }
 
@@ -370,6 +247,77 @@ export class Control {
     this.screen.updateTransform();
   }
 
+  visibilityChange() {
+    this.updateAudioState();
+    if (document.hidden) {
+      localStorage.setItem('state', JSON.stringify(this.scene));
+      localStorage.setItem('soundEnabled', this.soundEnabled.toString());
+      localStorage.setItem('gridEnabled', this.gridEnabled.toString());
+      localStorage.setItem('gridSize', this.gridSize.toString());
+    }
+  }
+
+  updateAudioState() {
+    Audio.setEnabled(this.soundEnabled && !document.hidden);
+  }
+
+  loadFromLocalStorage() {
+    this.scene.setFromJSON(localStorage.getItem('state'));
+    this.refreshToolbar();
+
+    if (!this.scene.sources.length)
+      this.scene.sources.push(new Source({xy:[0, 950]}));
+    
+    const box = this.scene.getBoundingBox();
+    this.screen.resizeToBox(...box);
+  }
+  
+  refreshToolbar() {
+    Icons.speed.value = this.scene.timeRate;
+    Icons.gravity.value = this.scene.gravity;
+  }
+
+  setTimeRate(value: number) {
+    if (value < .01) value = .01;
+    if (value > 100) value = 100;
+    this.scene.timeRate = value;
+    Icons.speed.value = value;
+  }
+  
+  setGravity(value: number) {
+    if (value < .01) value = 0;
+    if (value > 100) value = 100;
+    if (this.scene.gravity == 0 && value > 0) value = .01;
+    this.scene.gravity = value;
+    Icons.gravity.value = value;
+  }
+  
+  setGridEnabled(state: boolean) {
+    this.gridEnabled = state;
+    Icons.grid.enabled = state;
+  }
+  
+  setGridSize(value: number) {
+    if (!this.gridEnabled) return;
+    if (value < 5 || value > 320) return;
+    this.gridSize = value;
+  }
+
+  setMode(value: Icon) {
+    this.mode = value;
+    for (const key of Object.keys(this.modes)) {
+      this.modes[key].enabled = (this.modes[key] == this.mode);
+    }
+  }
+
+  openSceneBrowser() {
+    SceneBrowser.open(scene => { this.scene.setFromJSON(scene); this.refreshToolbar(); });
+  }
+
+  saveScene() {
+    LocalStorage.saveScene(JSON.stringify(this.scene));
+  }
+
   startLine() {
     const m = this.mouse;
     const line = new Line(m.x, m.y, m.x, m.y);
@@ -380,7 +328,6 @@ export class Control {
   setSoundEnabled(state: boolean) {
     this.soundEnabled = state;
     Icons.sound.enabled = state;
-    localStorage.setItem('soundEnabled', this.soundEnabled.toString());
     this.updateAudioState();
   }
 
@@ -390,19 +337,6 @@ export class Control {
     Icons.pause.visible = !paused;
   }
   
-  setSourcesPaused(paused: boolean) {
-    this.sourcesPaused = paused;
-    // this.sourcesPauseButton.title = paused ? 'Start all sources [Enter]' : "Pause all sources [Enter]";
-  }
-
-  updateAudioState() {
-    Audio.setEnabled(this.soundEnabled && !document.hidden);
-  }
-
-  saveState = () => {
-    this.saveToLocalStorage()
-  }
-
   draw() {
     if (this.gridEnabled) this.drawGrid();
     const ctx = this.screen.ctx;
