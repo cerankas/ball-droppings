@@ -43,7 +43,7 @@ export class Scene {
     this.sources = parsed.sources?.map(Source.fromJSON) ?? [];
     this.lines = parsed.lines?.map(Line.fromJSON) ?? [];
     this.magnets = parsed.magnets?.map(Magnet.fromJSON) ?? [];
-    this.trace.setFromJSON(parsed.trace);
+    this.trace = Trace.fromJSON(parsed.trace);
     this.balls = [];
   }
 

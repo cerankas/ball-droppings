@@ -9,9 +9,8 @@ export class Trace {
     this.width = data.width ?? 1;    
   }
 
-  setFromJSON(data: Partial<ReturnType<Trace['toJSON']>>) {
-    const trace = new Trace(data);
-    Object.assign(this, trace);
+  static fromJSON(data: Partial<ReturnType<Trace['toJSON']>>) {
+    return new Trace(data);
   }
 
   toJSON() {
