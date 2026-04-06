@@ -5,11 +5,7 @@ import { SceneBrowser } from "./sceneBrowser";
 import { Audio } from "./audio";
 
 
-const screen = new Screen();
-
-const scene = new Scene(screen);
-
-const control = new Control(scene, screen);
+const control = new Control(new Scene(new Screen()));
 
 let lastTime = 0;
 
@@ -23,8 +19,8 @@ function animate(currentTime: number) {
   }
   else {
     if (!control.paused)
-      scene.simulate(dt);
-    scene.draw();
+      control.scene.simulate(dt);
+    control.scene.draw();
     control.draw();
   }
 

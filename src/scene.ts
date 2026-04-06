@@ -10,28 +10,15 @@ import { inBoundingBox } from "./math";
 import { Screen } from "./screen";
 
 export class Scene {
-  screen: Screen;
-  gravity: number;
-  speed: number;
-  trace: Trace;
-  balls: Ball[];
-  sources: Source[];
-  lines: Line[];
-  magnets: Magnet[];
+  gravity = 1;
+  speed = 1;
+  trace = new Trace();
+  balls: Ball[] = [];
+  sources: Source[] = [];
+  lines: Line[] = [];
+  magnets: Magnet[] = [];
 
-  constructor(screen: Screen) {
-    this.screen = screen;
-
-    this.gravity = 1;
-    this.speed = 1;
-
-    this.trace = new Trace();
-
-    this.balls = [];
-    this.sources = [];
-    this.lines = [];
-    this.magnets = [];
-  }
+  constructor(public screen: Screen) {}
 
   setFromString(str: string) {
     const parsed = str ? JSON.parse(str) : {};
@@ -134,7 +121,6 @@ export class Scene {
 
   draw() {
     const ctx = this.screen.ctx;
-    if (!ctx) return;
     this.screen.clear();
     this.drawTraces();
     for (const source of this.sources) source.draw(ctx);
@@ -146,7 +132,6 @@ export class Scene {
   drawTraces() {
     if (!this.trace.draw) return;
     const ctx = this.screen.ctx;
-    if (!ctx) return;
     ctx.strokeStyle = this.trace.color;
     ctx.lineWidth = this.trace.width;
     for (const ball of this.balls) ball.drawTrace(ctx);

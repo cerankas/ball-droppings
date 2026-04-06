@@ -5,14 +5,12 @@ import { Screen } from "./screen";
 export class SceneBrowser {
   static scenes: Scene[] = [];
   static activeScene: Scene|null = null;
-  static onClick: (scene: string) => void;
 
   static get opened() { return this.container.open; }
 
   static get container() { return document.getElementById('sceneBrowser') as HTMLDialogElement; }
 
   static open(onClick: (scene: string)=>void) {
-    this.onClick = onClick;
     this.container.innerHTML = '';
     this.container.showModal();
     const container = this.container.appendChild(document.createElement('div'));

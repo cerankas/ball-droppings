@@ -8,14 +8,12 @@ import { Audio } from "./audio";
 import { SceneBrowser } from "./sceneBrowser";
 import { LocalStorage } from "./localStorage";
 import { Scene } from "./scene";
-import { Screen } from "./screen";
 import { Point } from "./point";
 import { Icon, Icons } from "./icons";
 import { History } from "./history";
 
 export class Control {
   scene: Scene;
-  screen: Screen;
   paused: boolean;
   soundEnabled: boolean;
   gridEnabled: boolean;
@@ -36,9 +34,10 @@ export class Control {
   mode = this.modes.manipulate;
   history = new History((data: ReturnType<Scene['objectsToString']>) => this.scene.setObjectsFromString(data));
 
-  constructor(scene: Scene, screen: Screen) {
+  get screen() { return this.scene.screen; }
+
+  constructor(scene: Scene) {
     this.scene = scene;
-    this.screen = screen;
 
     this.paused = true;
 
@@ -97,13 +96,12 @@ export class Control {
     window.addEventListener('resize', () => this.screen.handleWindowResize());
     document.addEventListener("visibilitychange", () => this.visibilityChange());
     document.addEventListener('keydown', this.keyDown, true);
+    document.addEventListener('contextmenu', e => e.preventDefault());
     
     this.screen.canvas.addEventListener('mousedown', this.mouseDown);
     this.screen.canvas.addEventListener('mouseup', this.mouseUp);
     this.screen.canvas.addEventListener('mousemove', this.mouseMove);
     this.screen.canvas.addEventListener('wheel', this.mouseWheel);
-    
-    this.screen.canvas.addEventListener('contextmenu', e => e.preventDefault());
   }
 
   keyDown = (e: KeyboardEvent) => {
@@ -359,7 +357,6 @@ export class Control {
   draw() {
     if (this.gridEnabled) this.drawGrid();
     const ctx = this.screen.ctx;
-    if (!ctx) return;
     if (this.hovered) {
       ctx.fillStyle = 'red';
       ctx.lineWidth = 1;
@@ -373,7 +370,6 @@ export class Control {
     const [minx, miny, maxx, maxy] = this.screen.getBoundingBox();
     const size = this.gridSize;
     const ctx = this.screen.ctx;
-    if (!ctx) return;
     ctx.fillStyle = 'grey';
     for (let x = snapToGrid(minx, size); x <= maxx; x += size) {
       for (let y = snapToGrid(miny, size); y <= maxy; y += size) {
