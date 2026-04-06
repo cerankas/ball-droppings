@@ -9,3 +9,8 @@ export function filterArray<T>(array:T[], condition:(item:T)=>boolean) {
     }
   }
 }
+
+
+export function throwError(): never {
+  throw Error;
+}

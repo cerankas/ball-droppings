@@ -1,8 +1,10 @@
+import { throwError } from "./util";
 import { Vec2 } from "./vec2";
+
 
 export class Screen {
   canvas: HTMLCanvasElement;
-  ctx: CanvasRenderingContext2D|null = null;
+  ctx: CanvasRenderingContext2D;
   dataX0 = 0;
   dataY0 = 0;
   dataHeight = 1000;
@@ -10,6 +12,7 @@ export class Screen {
 
   constructor(canvas = document.getElementById('canvas') as HTMLCanvasElement) {
     this.canvas = canvas;
+    this.ctx = this.canvas.getContext('2d') ?? throwError();
     this.handleWindowResize();
     this.resizeToHome();
   }
@@ -18,11 +21,7 @@ export class Screen {
     if (!this.canvas.parentElement) throw Error;
     this.canvas.width = this.canvas.parentElement.clientWidth;
     this.canvas.height = this.canvas.parentElement.clientHeight;
-    this.ctx = this.canvas.getContext('2d');
-    if (!this.ctx) throw Error;
-    this.ctx.font = '10px arial';
-    this.ctx.textAlign = 'center';
-    this.ctx.textBaseline = 'middle';
+    this.ctx = this.canvas.getContext('2d') ?? throwError();
     this.updateTransform();
   }
 
@@ -45,7 +44,6 @@ export class Screen {
   }
 
   smartResize(minx: number, miny: number, maxx: number, maxy: number) {
-    if (!this.ctx) throw Error;
     const t0 = JSON.stringify(this.ctx.getTransform());
     this.resizeToBox(minx, miny, maxx, maxy);
     if (t0 != JSON.stringify(this.ctx.getTransform())) return;
@@ -53,7 +51,6 @@ export class Screen {
   }
 
   updateTransform() {
-    if (!this.ctx) throw Error;
     this.scale = this.height / this.dataHeight;
     this.ctx.resetTransform();
     this.ctx.translate(this.width / 2, this.height / 2)
@@ -71,13 +68,11 @@ export class Screen {
   }
 
   fromData(x: number, y: number) {
-    if (!this.ctx) throw Error;
     const t = this.ctx.getTransform();
     return new Vec2(t.a * x + t.e, t.d * y + t.f);
   }
 
   toData(x: number, y: number) {
-    if (!this.ctx) throw Error;
     const t = this.ctx.getTransform();
     return new Vec2((x - t.e) / t.a, (y - t.f) / t.d);
   }
@@ -87,7 +82,6 @@ export class Screen {
   get aspect() { return this.width / this.height; }
   
   clear() { 
-    if (!this.ctx) throw Error;
     this.ctx.save();
     this.ctx.resetTransform();
     this.ctx.clearRect(0,0,this.width,this.height); 

@@ -23,16 +23,29 @@ export class Magnet {
   get xy() { return this.p.xy; }
 
   draw(ctx:CanvasRenderingContext2D, color = 'white') {
+    ctx.save();
+    ctx.translate(...this.xy);
+    
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
+    
     ctx.beginPath();
-    ctx.arc(...this.xy, this.r, 0, 2*Math.PI);
+    ctx.arc(0, 0, this.r, 0, 2*Math.PI);
     ctx.stroke();
     
-    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.fillText(this.force >= 0 ? '+' : '-', ...this.xy);
-    ctx.fill();
+    
+    const d = this.r / 2;
+    ctx.moveTo(-d, 0);
+    ctx.lineTo(d, 0); // minus
+    
+    if (this.force >= 0) {
+      ctx.moveTo(0, -d);
+      ctx.lineTo(0, d); // plus
+    }
+    
+    ctx.stroke();
+    ctx.restore();
   }
 
   drawSelected(ctx:CanvasRenderingContext2D) {
