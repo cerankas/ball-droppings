@@ -6,7 +6,7 @@ import { Line } from "./line";
 import { Magnet } from "./magnet";
 import { Physics } from "./physics";
 import { Trace } from "./trace";
-import { inBoundingBox } from "./math";
+import { inBoundingBox, intersectTwoLineSegments } from "./math";
 import { Screen } from "./screen";
 
 export class Scene {
@@ -68,6 +68,87 @@ export class Scene {
     for (const source of this.sources) yield source.p;
   }
 
+  *objects() {
+    for (const line of this.lines) yield line;
+    for (const magnet of this.magnets) yield magnet;
+    for (const source of this.sources) yield source;
+  }
+
+  *selectedPoints() {
+    for (const p of this.points()) if (p.owner.selected) yield p;
+  }
+
+  *hoveredPoints() {
+    for (const p of this.points()) if (p.owner.hovered) yield p;
+  }
+
+  *selectedObjects() {
+    for (const object of this.objects()) if (object.selected) yield object;
+  }
+
+  *hoveredObjects() {
+    for (const object of this.objects()) if (object.hovered) yield object;
+  }
+
+  *hasSelected() {
+    for (const p of this.points()) if (p.owner.selected) return true;
+    return false;
+  }
+
+  hasHovered() {
+    for (const p of this.points()) if (p.owner.hovered) return true;
+    return false;
+  }
+
+  clearSelected() {
+    for (const object of this.objects()) object.selected = false;
+  }
+
+  clearHovered() {
+    for (const object of this.objects()) object.hovered = false;
+  }
+
+  deleteSelected() {
+    for (const object of this.objects()) {
+      if (object.selected) this.deleteObject(object);
+    }
+  }
+
+  deleteHovered() {
+    for (const object of this.objects()) {
+      if (object.hovered) this.deleteObject(object);
+    }
+  }
+
+  cloneSelected() {
+    for (const object of this.selectedObjects()) this.cloneObject(object);
+  }
+
+  cloneObject(object:Source|Magnet|Line) {
+    const cloned = object.clone();
+    if (cloned instanceof Source) this.sources.push(cloned);
+    if (cloned instanceof Magnet) this.magnets.push(cloned);
+    if (cloned instanceof Line) this.lines.push(cloned);
+  }
+
+  selectInBoundingBox(x1: number, y1: number, x2: number, y2: number) {
+    const minx = Math.min(x1, x2);
+    const maxx = Math.max(x1, x2);
+    const miny = Math.min(y1, y2);
+    const maxy = Math.max(y1, y2);
+    for (const p of this.points()) {
+      if (inBoundingBox(...p.xy, minx, miny, maxx, maxy)) p.owner.selected = true;
+    }
+    for (const l of this.lines) {
+      if (
+        intersectTwoLineSegments(...l.xyxy, x1, y1, x2, y1) ||
+        intersectTwoLineSegments(...l.xyxy, x1, y2, x2, y2) ||
+        intersectTwoLineSegments(...l.xyxy, x1, y1, x1, y2) ||
+        intersectTwoLineSegments(...l.xyxy, x2, y1, x2, y2)
+      ) l.selected = true;
+    }
+  }
+
   getBoundingBox(): [number, number, number, number] {
     let minx = 1e10, miny = 1e10, maxx = -1e10, maxy = -1e10;
     for (const p of this.points()) {
@@ -80,12 +161,12 @@ export class Scene {
     return [minx, miny, maxx, maxy];
   }
 
-  deleteElement(element:any) {
-    const notElement = (item:any) => item !== element;
+  deleteObject(objectForDeletion:Source|Magnet|Line) {
+    const notForDeletion = (object:Source|Magnet|Line) => object !== objectForDeletion;
 
-    this.lines = this.lines.filter(notElement);
-    this.sources = this.sources.filter(notElement);
-    this.magnets = this.magnets.filter(notElement);
+    this.lines = this.lines.filter(notForDeletion);
+    this.sources = this.sources.filter(notForDeletion);
+    this.magnets = this.magnets.filter(notForDeletion);
   }
 
   updateSources(dt: number) { 

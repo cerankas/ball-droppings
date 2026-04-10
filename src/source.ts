@@ -5,6 +5,8 @@ export class Source {
   frequency: number;
   r: number;
   t: number;
+  hovered = false;
+  selected = false;
 
   constructor(data: Partial<ReturnType<Source['toJSON']>>) {
     if (!data.xy) throw Error;
@@ -22,6 +24,10 @@ export class Source {
     return {xy: this.xy, frequency: this.frequency, r: this.r}
   }
 
+  clone() {
+    return new Source(this.toJSON());
+  }
+
   get xy() { return this.p.xy; }
 
   update(dt:number, spawn:(x:number, y:number, t:number)=>void) {
@@ -35,8 +41,8 @@ export class Source {
   }
 
   draw(ctx:CanvasRenderingContext2D) {
-    ctx.strokeStyle = 'white';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = this.selected ? 'orange' : 'white';
+    ctx.lineWidth = this.hovered ? 3 : 1;
     ctx.beginPath();
     ctx.arc(...this.xy, this.r, 0, 2*Math.PI);
     ctx.stroke();

@@ -1,5 +1,5 @@
 import { Line } from "./line";
-import { distance, nextInSeries, snapToGrid } from "./math";
+import { distance, distanceToLineSegment, nextInSeries, snapToGrid } from "./math";
 import { filterArray } from "./util";
 import { Vec2 } from "./vec2";
 import { Source } from "./source";
@@ -18,10 +18,13 @@ export class Control {
   soundEnabled: boolean;
   gridEnabled: boolean;
   gridSize: number;
-  moving: Point|null;
-  hovered: Point|null;
-  mouse: Vec2;
+  moving: Point[] = [];
+  hoveredPoint: Point|null = null;
+  hoveredObject: Source|Line|Magnet|null = null;
+  mouse = new Vec2(0,0);
+  lastMouse = new Vec2(0,0);
   movedSinceMouseDown = false;
+  selectionRect: [Point,Point]|null = null;
   modes: {[id:string]:Icon} = {
     manipulate: Icons.manipulate,
     move: Icons.move,
@@ -46,10 +49,6 @@ export class Control {
 
     this.gridEnabled = (localStorage.getItem('gridEnabled') ?? 'false') == 'true';
     this.gridSize = parseFloat(localStorage.getItem('gridSize') ?? '50');
-
-    this.moving = null;
-    this.hovered = null;
-    this.mouse = new Vec2(0,0);
 
     this.setupToolbar();
     this.setupEvents();
@@ -156,15 +155,6 @@ export class Control {
     this.movedSinceMouseDown = false;
 
     if (e.button == 0) {
-      if (this.mode == this.modes.manipulate) {
-        if (this.hovered) {
-          this.moving = this.hovered;
-        }
-        else {
-          this.startLine();
-        }
-      }
-
       if (this.mode == this.modes.source) {
         this.scene.sources.push(new Source({xy:this.mouse.xy}));
         this.storeHistory();
@@ -184,32 +174,51 @@ export class Control {
         this.storeHistory();
       }
 
-      if (this.mode == this.modes.move && this.hovered) {
-        this.moving = this.hovered;
-      }
-
-      if (this.mode == this.modes.delete && this.hovered) {
-        this.scene.deleteElement(this.hovered.owner);
+      if (this.mode == this.modes.delete && this.hoveredObject) {
+        this.scene.deleteObject(this.hoveredObject);
         this.mouseMove(e);
         this.storeHistory();
       }
-    }
-    
-    if (e.button == 2 && this.hovered) {
-      this.scene.deleteElement(this.hovered.owner);
-      this.mouseMove(e);
-      this.storeHistory();
-    }
+    }    
   }
 
   mouseUp = (e: MouseEvent) => {
-    if (e.button == 1 && !this.movedSinceMouseDown) {
+    if (this.movedSinceMouseDown) { // end of drag
+      if (this.selectionRect) {
+        this.scene.selectInBoundingBox(...this.selectionRect[0].xy, ...this.selectionRect[1].xy);
+        this.selectionRect = null;
+      }
+      filterArray(this.scene.lines, line => distance(...line.xyxy) > 5);
+      this.moving = [];
+      this.storeHistory();
+      return;
+    }
+
+    // click
+
+    if (e.button == 0 && this.mode == this.modes.manipulate) {
+      if (e.shiftKey && this.hoveredObject) {
+        this.hoveredObject.selected = !this.hoveredObject.selected;
+      }
+      if (!e.shiftKey && !e.ctrlKey) {
+        this.scene.clearSelected();
+        if (this.hoveredObject) this.hoveredObject.selected = true;
+      }
+    }
+
+    if (e.button == 1) {
       this.screen.smartResize(...this.scene.getBoundingBox());
     }
 
-    filterArray(this.scene.lines, line => distance(...line.xyxy) > 5);
-    this.moving = null;
-    this.storeHistory();
+    if (e.button == 2) {
+      if (this.hoveredObject) {
+        if (this.hoveredObject.selected) this.scene.deleteSelected();
+        else this.scene.deleteHovered();
+        this.storeHistory();
+      }
+      this.scene.clearSelected();
+      this.mouseMove(e);
+    }
   }
 
   mouseMove = (e:MouseEvent) => {
@@ -221,24 +230,75 @@ export class Control {
         snapToGrid(mouseBeforeSnap.x, this.gridSize), 
         snapToGrid(mouseBeforeSnap.y, this.gridSize)
       ) : mouseBeforeSnap;
-    document.title = `${this.mouse.x|0} ${this.mouse.y|0}`;
 
-    this.hovered = null;
-    if (this.mode == this.modes.manipulate || this.mode == this.modes.move || this.mode == this.modes.delete) {
-      let minDistance = 20;
-      for (const p of this.scene.points()) {
-        const dst = distance(...mouseBeforeSnap.xy, ...p.xy);
-        if (minDistance > dst) {
-          minDistance = dst;
-          this.hovered = p;
+    if (!this.moving.length && this.mode == this.modes.manipulate && e.buttons & 1) {
+      if (this.hoveredObject) { // an object is hovered
+        if (!this.hoveredObject.selected) { // hovered object is not selected
+          this.scene.clearSelected();
+          if (e.ctrlKey && !this.hoveredPoint) this.scene.cloneObject(this.hoveredObject);
+          this.moving = this.hoveredPoint ? [this.hoveredPoint] : [...this.scene.hoveredPoints()];
+        }
+        else { // hovered object is selected
+          if (e.ctrlKey) this.scene.cloneSelected();
+          this.moving = [...this.scene.selectedPoints()];
+        }
+      }
+      else { // no object is hovered
+        if (!e.shiftKey) { // shift not pressed
+          this.startLine();
+        }
+        else { // shift pressed
+          this.selectionRect = [new Point(...mouseBeforeSnap.xy,null), new Point(...mouseBeforeSnap.xy,null)];
+          this.moving = [this.selectionRect[1]];
         }
       }
     }
 
-    if (this.moving) {
-      this.moving.x = this.mouse.x;
-      this.moving.y = this.mouse.y;
+    this.hoveredPoint = null;
+    this.hoveredObject = null;
+    this.scene.clearHovered();
+    if ((this.mode == this.modes.manipulate || this.mode == this.modes.move || this.mode == this.modes.delete) && !this.moving.length) {
+      let minDistance = 20;
+      
+      for (const l of this.scene.lines) {
+        const dst = distanceToLineSegment(...mouseBeforeSnap.xy, ...l.xyxy);
+        if (minDistance > dst) {
+          minDistance = dst;
+          this.hoveredObject = l;
+        }
+      }
+      
+      for (const p of this.scene.points()) {
+        const dst = distance(...mouseBeforeSnap.xy, ...p.xy);
+        if (minDistance > dst) {
+          minDistance = dst;
+          this.hoveredObject = p.owner;
+        }
+      }
+
+      if (this.hoveredObject instanceof Line && !this.hoveredObject.selected) {
+        const line = this.hoveredObject
+        minDistance = 20;
+        for (const p of line.points) {
+          const dst = distance(...mouseBeforeSnap.xy, ...p.xy);
+          if (minDistance > dst - .01) {
+            minDistance = dst;
+            this.hoveredPoint = p;
+          }
+        }
+      }
+
+      if (this.hoveredObject) this.hoveredObject.hovered = true;
     }
+
+    const dx = this.mouse.x - this.lastMouse.x;
+    const dy = this.mouse.y - this.lastMouse.y;
+    for (const point of this.moving) {
+      point.x += dx;
+      point.y += dy;
+    }
+    this.lastMouse.x = this.mouse.x;
+    this.lastMouse.y = this.mouse.y;
 
     if (e.buttons & 4) {
       const mouse0 = this.screen.toData(e.clientX - e.movementX, e.clientY - e.movementY);
@@ -337,9 +397,9 @@ export class Control {
 
   startLine() {
     const m = this.mouse;
-    const line = new Line(m.x, m.y, m.x, m.y);
+    const line = new Line({xyxy: [m.x, m.y, m.x, m.y]});
     this.scene.lines.push(line);
-    this.moving = line.p2;
+    this.moving = [line.p2];
   }
 
   setSoundEnabled(state: boolean) {
@@ -357,12 +417,19 @@ export class Control {
   draw() {
     if (this.gridEnabled) this.drawGrid();
     const ctx = this.screen.ctx;
-    if (this.hovered) {
+    if (this.hoveredPoint) {
       ctx.fillStyle = 'red';
-      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(this.hovered.x, this.hovered.y, 4, 0, 2*Math.PI);
+      ctx.arc(this.hoveredPoint.x, this.hoveredPoint.y, 4, 0, 2*Math.PI);
       ctx.fill();      
+    }
+    if (this.selectionRect) {
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2,2]);
+      ctx.strokeStyle = 'grey';
+      const [[x1, y1], [x2, y2]] = [this.selectionRect[0].xy, this.selectionRect[1].xy];
+      ctx.strokeRect(x1, y1, x2-x1, y2-y1);
+      ctx.setLineDash([]);
     }
   }
   

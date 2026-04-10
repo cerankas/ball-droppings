@@ -80,12 +80,12 @@ export function snapToGrid(value:number, step:number) {
 }
 
 
-export function inBoundingBox(x:number, y:number, minx:number, miny:number, maxx:number, maxy:number) {
+export function inBoundingBox(x:number, y:number, minx:number, miny:number, maxx:number, maxy:number, margin=0) {
   return (
-    x >= minx && 
-    x <= maxx && 
-    y >= miny && 
-    y <= maxy
+    x >= minx - margin && 
+    x <= maxx + margin && 
+    y >= miny - margin && 
+    y <= maxy + margin
   );
 }
 

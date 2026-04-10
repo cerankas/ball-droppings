@@ -4,6 +4,8 @@ export class Magnet {
   p:Point;
   force:number;
   r:number;
+  hovered = false;
+  selected = false;
 
   constructor(data: Partial<ReturnType<Magnet['toJSON']>>) {
     if (!data.xy) throw Error;
@@ -20,14 +22,18 @@ export class Magnet {
     return {xy: this.xy, force: this.force, r: this.r}
   }
 
+  clone() {
+    return new Magnet(this.toJSON());
+  }
+
   get xy() { return this.p.xy; }
 
-  draw(ctx:CanvasRenderingContext2D, color = 'white') {
+  draw(ctx:CanvasRenderingContext2D) {
     ctx.save();
     ctx.translate(...this.xy);
     
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = this.selected ? 'orange' : 'white';
+    ctx.lineWidth = this.hovered ? 3 : 1;
     
     ctx.beginPath();
     ctx.arc(0, 0, this.r, 0, 2*Math.PI);
@@ -46,9 +52,5 @@ export class Magnet {
     
     ctx.stroke();
     ctx.restore();
-  }
-
-  drawSelected(ctx:CanvasRenderingContext2D) {
-    this.draw(ctx, 'yellow');
   }
 }

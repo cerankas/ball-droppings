@@ -4,17 +4,24 @@ import { Point } from "./point";
 export class Line {
   points: [Point, Point];
   isHit = false;
+  hovered = false;
+  selected = false;
 
-  constructor(x1:number, y1:number, x2:number, y2:number) {
+  constructor(data: ReturnType<Line['toJSON']>) {
+    const [x1, y1, x2, y2] = data.xyxy;
     this.points = [new Point(x1, y1, this), new Point(x2, y2, this)];
   }
   
   static fromJSON(data: ReturnType<Line['toJSON']>) {
-    return new Line(...data.xyxy);
+    return new Line(data);
   }
 
   toJSON() {
     return {xyxy: this.xyxy};
+  }
+
+  clone() {
+    return new Line(this.toJSON());
   }
 
   get p1() { return this.points[0]; }
@@ -26,17 +33,13 @@ export class Line {
  
   hit() { this.isHit = true; }
 
-  draw(ctx:CanvasRenderingContext2D, color = 'white') {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = this.isHit ? 3 : 1;
+  draw(ctx:CanvasRenderingContext2D) {
+    ctx.strokeStyle = this.selected ? 'orange' : 'white';
+    ctx.lineWidth = (this.hovered ? 3 : 1) + (this.isHit ? 2 : 0);
     ctx.beginPath();
     ctx.moveTo(...this.p1.xy);
     ctx.lineTo(...this.p2.xy);
     ctx.stroke();
     this.isHit = false;
-  }
-
-  drawSelected(ctx:CanvasRenderingContext2D) {
-    this.draw(ctx, 'yellow');
   }
 }
