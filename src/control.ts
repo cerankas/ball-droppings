@@ -25,6 +25,7 @@ export class Control {
   mouse = new Vec2(0,0);
   lastMouse = new Vec2(0,0);
   movedSinceMouseDown = false;
+  canStartDragging = false;
   selectionRect: [Point,Point]|null = null;
   modes: {[id:string]:Icon} = {
     manipulate: Icons.manipulate,
@@ -99,7 +100,8 @@ export class Control {
     
     this.screen.canvas.addEventListener('mousedown', this.mouseDown);
     this.screen.canvas.addEventListener('mouseup', this.mouseUp);
-    this.screen.canvas.addEventListener('mousemove', this.mouseMove);
+    window.addEventListener('mouseup', this.windowMouseUp);
+    window.addEventListener('mousemove', this.mouseMove);
     this.screen.canvas.addEventListener('wheel', this.mouseWheel);
   }
 
@@ -150,7 +152,8 @@ export class Control {
   }
 
   mouseDown = (e: MouseEvent) => {
-    this.movedSinceMouseDown = false;
+    if (!this.moving.length) this.movedSinceMouseDown = false;
+    this.canStartDragging = true;
 
     if (e.button == 0) {
       if (this.mode == this.modes.source) {
@@ -181,18 +184,9 @@ export class Control {
   }
 
   mouseUp = (e: MouseEvent) => {
-    if (this.movedSinceMouseDown) { // end of drag
-      if (this.selectionRect) {
-        this.scene.selectInBoundingBox(...this.selectionRect[0].xy, ...this.selectionRect[1].xy);
-        this.selectionRect = null;
-      }
-      filterArray(this.scene.lines, line => distance(...line.xyxy) > 5);
-      this.moving = [];
-      this.storeHistory();
-      return;
-    }
-
-    // click
+    this.canStartDragging = false;
+    
+    if (this.movedSinceMouseDown) return;
 
     if (e.button == 0 && this.mode == this.modes.manipulate) {
       if (e.shiftKey && this.hoveredObject) {
@@ -222,6 +216,22 @@ export class Control {
     }
   }
 
+  windowMouseUp = () => {
+    this.canStartDragging = false;
+
+    if (this.movedSinceMouseDown) { // end of drag
+      if (this.selectionRect) {
+        this.scene.selectInBoundingBox(...this.selectionRect[0].xy, ...this.selectionRect[1].xy);
+        this.selectionRect = null;
+      }
+      filterArray(this.scene.lines, line => distance(...line.xyxy) > 5);
+      this.moving = [];
+      this.storeHistory();
+      return;
+    }
+  }
+
+
   mouseMove = (e:MouseEvent) => {
     this.movedSinceMouseDown = true;
 
@@ -232,7 +242,7 @@ export class Control {
         snapToGrid(mouseBeforeSnap.y, this.gridSize)
       ) : mouseBeforeSnap;
 
-    if (!this.moving.length && this.mode == this.modes.manipulate && e.buttons & 1) {
+    if (!this.moving.length && this.mode == this.modes.manipulate && e.buttons & 1 && this.canStartDragging) {
       if (this.hoveredObject) { // an object is hovered
         if (!this.hoveredObject.selected) { // hovered object is not selected
           this.scene.clearSelected();
