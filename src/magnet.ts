@@ -39,6 +39,7 @@ export class Magnet {
     ctx.arc(0, 0, this.r, 0, 2*Math.PI);
     ctx.stroke();
     
+    ctx.lineWidth = 1;
     ctx.beginPath();
     
     const d = this.r / 2;

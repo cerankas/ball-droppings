@@ -31,12 +31,10 @@ export class Source {
   get xy() { return this.p.xy; }
 
   update(dt:number, spawn:(x:number, y:number, t:number)=>void) {
-    const period = 1 / this.frequency;
-    this.t -= dt;
-    while (this.t > 2 * period) this.t -= period;
-    if (this.t <= 0) {
-      this.t += period;
-      spawn(...this.xy, 0);
+    this.t += dt * this.frequency;
+    while (this.t >= 0) {
+      spawn(...this.xy, this.t);
+      this.t -= 1;
     }
   }
 
@@ -46,5 +44,12 @@ export class Source {
     ctx.beginPath();
     ctx.arc(...this.xy, this.r, 0, 2*Math.PI);
     ctx.stroke();
+
+    ctx.fillStyle = 'white';
+    ctx.beginPath();
+    ctx.moveTo(...this.xy);
+    ctx.arc(...this.xy, this.r - 2, .5 * Math.PI, (.25 - this.t) * 2*Math.PI, true);
+    ctx.lineTo(...this.xy);
+    ctx.fill();
   }
 }
