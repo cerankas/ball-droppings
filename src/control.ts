@@ -27,7 +27,6 @@ export class Control {
   selectionRect: [Point,Point]|null = null;
   modes: {[id:string]:Icon} = {
     manipulate: Icons.manipulate,
-    move: Icons.move,
     line: Icons.line,
     source: Icons.source,
     magnetPlus: Icons.magnetPlus,
@@ -82,7 +81,6 @@ export class Control {
     Icons.redo.icon.addEventListener('click', () => this.history.forward());
 
     Icons.manipulate.icon.addEventListener('click', () => this.setMode(this.modes.manipulate));
-    Icons.move.icon.addEventListener('click', () => this.setMode(this.modes.move));
     Icons.source.icon.addEventListener('click', () => this.setMode(this.modes.source));
     Icons.line.icon.addEventListener('click', () => this.setMode(this.modes.line));
     Icons.magnetPlus.icon.addEventListener('click', () => this.setMode(this.modes.magnetPlus));
@@ -118,8 +116,6 @@ export class Control {
     if (e.key == 'y') this.history.forward();
 
     if (e.key == 'Escape') this.setMode(this.modes.manipulate);
-    
-    if (e.key == 'm') this.setMode(this.modes.move);
     
     if (e.key == 's') this.setMode(this.modes.source);
     
@@ -257,7 +253,7 @@ export class Control {
     this.hoveredPoint = null;
     this.hoveredObject = null;
     this.scene.clearHovered();
-    if ((this.mode == this.modes.manipulate || this.mode == this.modes.move || this.mode == this.modes.delete) && !this.moving.length) {
+    if ((this.mode == this.modes.manipulate || this.mode == this.modes.delete) && !this.moving.length) {
       let minDistance = 20;
       
       for (const l of this.scene.lines) {

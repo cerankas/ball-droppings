@@ -64,7 +64,7 @@ export class Icons {
   static _mode = addSeparation();
 
   static manipulate = new Icon('arrow_selector_tool', 'Move / line [Esc]');
-  static move = new Icon('drag_pan', 'Move [M]');
+  // static move = new Icon('drag_pan', 'Move [M]');
   static source = new Icon('circle_circle', 'Source [S]');
   static line = new Icon('diagonal_line', 'Line [L]');
   // static polyline = new Icon('polyline');
