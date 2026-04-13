@@ -3,7 +3,8 @@ const toolbar = <HTMLDivElement>document.getElementById('toolbar');
 
 function addSeparation() {
   const separator = document.createElement('span');
-  separator.style.height = '16px';
+  separator.style.width = '32px';
+  separator.style.height = '32px';
   toolbar.appendChild(separator);
 }
 
