@@ -5,6 +5,7 @@ export class Source {
   frequency: number;
   r: number;
   t: number;
+  paused = false;
   hovered = false;
   selected = false;
 
@@ -31,6 +32,7 @@ export class Source {
   get xy() { return this.p.xy; }
 
   update(dt:number, spawn:(x:number, y:number, t:number)=>void) {
+    if (this.paused) return;
     this.t += dt * this.frequency;
     while (this.t >= 0) {
       spawn(...this.xy, this.t);
@@ -39,17 +41,42 @@ export class Source {
   }
 
   draw(ctx:CanvasRenderingContext2D) {
+    ctx.save();
+    ctx.translate(...this.xy);
+
     ctx.strokeStyle = this.selected ? 'orange' : 'white';
     ctx.lineWidth = this.hovered ? 3 : 1;
     ctx.beginPath();
-    ctx.arc(...this.xy, this.r, 0, 2*Math.PI);
+    ctx.arc(0, 0, this.r, 0, 2*Math.PI);
     ctx.stroke();
 
-    ctx.fillStyle = 'white';
-    ctx.beginPath();
-    ctx.moveTo(...this.xy);
-    ctx.arc(...this.xy, this.r - 2, .5 * Math.PI, (.25 - this.t) * 2*Math.PI, true);
-    ctx.lineTo(...this.xy);
-    ctx.fill();
+    if (!this.paused) {
+      // not paused
+      ctx.fillStyle = 'white';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, this.r - 2, .5 * Math.PI, (.25 - this.t) * 2*Math.PI, true);
+      ctx.lineTo(0, 0);
+      ctx.fill();
+    }
+    else {
+      // paused
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'white';
+      ctx.beginPath();
+      
+      const x = this.r / 3;
+      const y = this.r / 2;
+      
+      ctx.moveTo(-x, -y);
+      ctx.lineTo(-x,  y);
+
+      ctx.moveTo( x, -y);
+      ctx.lineTo( x,  y);
+      
+      ctx.stroke();
+    }
+
+    ctx.restore();
   }
 }

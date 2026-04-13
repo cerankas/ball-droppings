@@ -11,6 +11,7 @@ import { Scene } from "./scene";
 import { Point } from "./point";
 import { Icon, Icons } from "./icons";
 import { History } from "./history";
+import { Properties } from "./properties";
 
 export class Control {
   scene: Scene;
@@ -35,6 +36,7 @@ export class Control {
   }
   mode = this.modes.manipulate;
   history = new History((data: ReturnType<Scene['objectsToString']>) => this.scene.setObjectsFromString(data));
+  properties = new Properties();
 
   get screen() { return this.scene.screen; }
 
@@ -195,10 +197,12 @@ export class Control {
     if (e.button == 0 && this.mode == this.modes.manipulate) {
       if (e.shiftKey && this.hoveredObject) {
         this.hoveredObject.selected = !this.hoveredObject.selected;
+        this.updateProperties();
       }
       if (!e.shiftKey && !e.ctrlKey) {
         this.scene.clearSelected();
         if (this.hoveredObject) this.hoveredObject.selected = true;
+        this.updateProperties();
       }
     }
 
@@ -213,6 +217,7 @@ export class Control {
         this.storeHistory();
       }
       this.scene.clearSelected();
+      this.updateProperties();
       this.mouseMove(e);
     }
   }
@@ -233,6 +238,7 @@ export class Control {
           this.scene.clearSelected();
           if (e.ctrlKey && !this.hoveredPoint) this.scene.cloneObject(this.hoveredObject);
           this.moving = this.hoveredPoint ? [this.hoveredPoint] : [...this.scene.hoveredPoints()];
+          this.updateProperties();
         }
         else { // hovered object is selected
           if (e.ctrlKey) this.scene.cloneSelected();
@@ -348,6 +354,15 @@ export class Control {
   refreshToolbar() {
     Icons.speed.value = this.scene.speed;
     Icons.gravity.value = this.scene.gravity;
+  }
+
+  updateProperties() {
+    const selected = [...this.scene.selectedObjects()];
+    if (selected.length != 1) {
+      this.properties.hide();
+      return;
+    }
+    this.properties.show(selected[0]);
   }
 
   setSpeed(value: number) {
