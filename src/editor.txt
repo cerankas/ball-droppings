@@ -1,0 +1,41 @@
+Selected and hovered appearance:
+* deselected, unhovered: thin white
+* selected: orange
+* hovered: thick
+* hovered point of a line (can be moved individually): red dot
+
+Hover:
+* always hover the object nearest to cursor
+* when a line is hovered but not selected, also hover its nearest point if it's in hover range
+
+Behavior:
+* drag point of unselected line to move this point (if anything else is selected, deselect)
+* drag unselected object (not line point) to move this object (if anything else is selected, deselect)
+* drag selected object to move entire selection
+* ctrl-drag object/selection to clone and move
+
+* click object to select this object only (deselecting any previous selection)
+* shift-click object to toggle selection state of this object
+
+* drag background to draw new line
+* shift-drag background to select all in rectangle (add to selection)
+* click background to deselect all
+
+* middle-drag to pan
+* middle-click to zoom all/view origin (alternate if these views are different)
+
+* when there's no selection, right-click an object (or Del for hovered object) to delete this object
+* when there's selection, right-click any selected object (or Del) to delete all selected objects, or right-click background to deselect all
+
+Implementation:
+* if not yet dragging, start drag on mousemove (not on mousedown) with left button down (clone if ctrl is pressed)
+* select/deselect / start selection rectangle on left-mouseup (no movement after mousedown) with shift
+* deselect all on background left-mouseup (shift off, ctrl off, no movement) or unselected object left-mouseup (shift off, no movement)
+
+Mouse modes (for mousemove):
+* pan (initiated on mousemove with middle button down)
+* select (initiated on mousemove with left button down, no hover, shift on, ctrl off)
+* drag line point (initiated on mousemove with left button down, no hover, shift off, ctrl off) - new line
+* drag line point (initiated on mousemove with left button down, hover line point) - existing line
+* drag (initiated on mousemove with left button down, hover, ctrl off) - existing object/selection
+* drag (initiated on mousemove with left button down, hover, ctrl on) - cloned object/selection
