@@ -289,7 +289,7 @@ export class Control {
       }
 
       if (this.hoveredObject instanceof Line && !this.hoveredObject.selected) {
-        const line = this.hoveredObject
+        const line = this.hoveredObject;
         minDistance = 20;
         for (const p of line.points) {
           const dst = distance(...mouseBeforeSnap.xy, ...p.xy);
@@ -305,9 +305,19 @@ export class Control {
 
     const dx = this.mouse.x - this.lastMouse.x;
     const dy = this.mouse.y - this.lastMouse.y;
-    for (const point of this.moving) {
-      point.x += dx;
-      point.y += dy;
+    if (this.selectionRect) {
+      this.moving[0].x = mouseBeforeSnap.x;
+      this.moving[0].y = mouseBeforeSnap.y;
+    }
+    else if (this.moving.length == 1) {
+      this.moving[0].x = this.mouse.x;
+      this.moving[0].y = this.mouse.y;
+    }
+    else {
+      for (const point of this.moving) {
+        point.x += dx;
+        point.y += dy;
+      }
     }
     this.lastMouse.x = this.mouse.x;
     this.lastMouse.y = this.mouse.y;
